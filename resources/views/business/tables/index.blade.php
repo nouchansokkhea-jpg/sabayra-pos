@@ -79,7 +79,7 @@
                             </svg>
                             {{ __('Open Live Menu') }}
                         </a>
-                        <span class="text-xs text-emerald-100 font-mono font-medium bg-emerald-900/50 px-3 py-2 rounded-lg border border-emerald-500/30 truncate max-w-xs">
+                        <span class="text-xs text-emerald-100 font-mono font-medium bg-emerald-900/50 px-3 py-2 rounded-lg border border-emerald-500/30 break-all max-w-full">
                             {{ $masterMenuUrl }}
                         </span>
                     </div>
@@ -118,13 +118,13 @@
         </div>
 
         <!-- Tables Management Grid -->
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-6">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-slate-100 dark:border-gray-700 gap-4">
-                <div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-5 sm:pb-6 border-b border-slate-100 dark:border-gray-700 gap-4">
+                <div class="min-w-0">
                     <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ __('Dine-In Tables & Individual QR Codes') }}</h3>
                     <p class="text-sm text-slate-600 dark:text-slate-300 font-medium">{{ __('Each table has a dedicated QR code that automatically links orders to that specific table.') }}</p>
                 </div>
-                <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
                     <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Available
                     </span>

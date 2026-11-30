@@ -75,7 +75,14 @@
     </div>
 
     <!-- 2. CATEGORY-SPECIFIC SMART KPI GRID -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-{{ min(6, max(4, count($kpiCards))) }} gap-4">
+    @php
+        $kpiGridXlClass = match (min(6, max(4, count($kpiCards)))) {
+            4 => 'xl:grid-cols-4',
+            5 => 'xl:grid-cols-5',
+            default => 'xl:grid-cols-6',
+        };
+    @endphp
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 {{ $kpiGridXlClass }} gap-4">
         @foreach ($kpiCards as $card)
             <div class="p-5 bg-gray-800/90 border border-gray-700/70 rounded-2xl shadow-xs">
                 <div class="flex items-center justify-between gap-2">
@@ -196,8 +203,8 @@
     @include('business.partials.dashboard-panels')
 
     <!-- QR CODE MODAL WITH 5G CELLULAR & LOCAL NETWORK RESOLUTION -->
-    <div x-show="qrModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div @click.away="qrModalOpen = false" class="bg-gray-800 border border-gray-700 rounded-3xl max-w-lg w-full p-6 text-center space-y-4 shadow-2xl"
+    <div x-show="qrModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="qrModalOpen = false" class="bg-gray-800 border border-gray-700 rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 text-center space-y-4 shadow-2xl"
              x-data="{
                  mode: (!['localhost', '127.0.0.1'].includes(window.location.hostname)) ? 'live' : 'cellular',
                  publicDomain: (function() {
@@ -258,7 +265,7 @@
             <!-- Scanning Mode Selector (5G Cellular vs Wi-Fi LAN vs Localhost) -->
             <div class="text-left space-y-1.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Customer Network Connection:</span>
-                <div class="grid grid-cols-3 gap-1.5 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs">
                     <button type="button" @click="mode = 'cellular'"
                             :class="mode === 'cellular' ? 'bg-orange-600 text-white font-bold border-orange-500 shadow-sm' : 'bg-gray-900/90 text-slate-300 hover:bg-gray-700 border-gray-700'"
                             class="px-2 py-2 rounded-xl border text-center transition text-[11px] flex flex-col items-center gap-0.5">
@@ -383,16 +390,20 @@
                         y: {
                             beginAtZero: true,
                             ticks: {
+                                maxTicksLimit: 6,
                                 callback: function(value) { return '$' + value; },
                                 color: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569',
-                                font: { size: 11, weight: 'bold' }
+                                font: { size: window.innerWidth < 640 ? 10 : 11, weight: 'bold' }
                             },
                             grid: { color: 'rgba(156, 163, 175, 0.15)' }
                         },
                         x: {
                             ticks: {
+                                autoSkip: true,
+                                maxTicksLimit: window.innerWidth < 640 ? 5 : 8,
+                                maxRotation: 0,
                                 color: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569',
-                                font: { size: 11, weight: 'bold' }
+                                font: { size: window.innerWidth < 640 ? 10 : 11, weight: 'bold' }
                             },
                             grid: { display: false }
                         }

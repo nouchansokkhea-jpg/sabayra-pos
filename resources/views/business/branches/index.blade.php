@@ -8,9 +8,9 @@
         <!-- Branches List -->
         <div class="lg:col-span-2 space-y-4">
             @forelse ($branches as $branch)
-                <div class="p-5 bg-white border border-gray-100 rounded-2xl shadow-xs dark:bg-gray-800 dark:border-gray-700/60 flex items-center justify-between">
-                    <div>
-                        <div class="flex items-center space-x-2">
+                <div class="p-5 bg-white border border-gray-100 rounded-2xl shadow-xs dark:bg-gray-800 dark:border-gray-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
                             <h3 class="font-bold text-gray-900 dark:text-white">{{ $branch->name }}</h3>
                             @if ($branch->is_main)
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400">

@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <div class="bg-white rounded-[28px] shadow-2xl shadow-indigo-950/60 p-8 sm:p-10 border border-slate-100">
+    <div class="bg-white rounded-[24px] sm:rounded-[28px] shadow-2xl shadow-indigo-950/60 p-6 sm:p-10 border border-slate-100">
         <!-- Brand Header (Matching readmenu.site) -->
         <div class="text-center mb-6">
             <a href="{{ route('home') }}" class="inline-flex flex-col items-center group">

@@ -33,7 +33,7 @@
             top: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: 700px;
+            width: min(700px, 100vw);
             height: 400px;
             background: radial-gradient(circle, rgba(249,115,22,0.18) 0%, rgba(99,102,241,0.12) 50%, transparent 70%);
             filter: blur(80px);
@@ -42,13 +42,15 @@
         }
     </style>
 </head>
-<body class="antialiased text-slate-100 flex flex-col justify-between min-h-screen relative selection:bg-orange-500 selection:text-white">
+<body class="antialiased text-slate-100 flex flex-col justify-between min-h-dvh relative overflow-x-clip selection:bg-orange-500 selection:text-white">
 
-    <!-- Ambient background light -->
-    <div class="ambient-glow"></div>
+    <!-- Ambient background light (contained to avoid horizontal overflow on small screens) -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="ambient-glow"></div>
+    </div>
 
     <!-- Top Navigation Bar for Auth -->
-    <header class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex items-center justify-between">
+    <header class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between gap-2">
         <!-- Back to Home -->
         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 backdrop-blur-md">
             <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

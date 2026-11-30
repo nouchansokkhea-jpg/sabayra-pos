@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50 dark:bg-gray-950">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Order #{{ $order->order_number }} - {{ $business->name }}</title>
@@ -13,8 +13,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full font-sans antialiased text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-950 p-4 sm:p-6 lg:p-8 flex items-center justify-center">
-    <div class="w-full max-w-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
+<body class="min-h-dvh font-sans antialiased text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-950 p-3 sm:p-6 lg:p-8 flex items-center justify-center overflow-x-clip">
+    <div class="w-full max-w-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl overflow-hidden p-5 sm:p-8 space-y-6">
         @if(session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {{ session('success') }}
@@ -43,7 +43,7 @@
                 Customer: <span class="font-bold text-gray-900 dark:text-white">{{ $order->customer_name }}</span>
                 • {{ $order->created_at->format('M d, Y - h:i A') }}
             </p>
-            <div class="flex items-center justify-center gap-2 pt-1">
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 dark:bg-gray-800 dark:text-slate-200">
                     {{ $order->paymentMethodLabel() }}
                 </span>
@@ -72,12 +72,12 @@
         @endphp
         <div class="py-4 border-y border-gray-100 dark:border-gray-800">
             <p class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 mb-3 text-center">Live Order Progress</p>
-            <div class="flex items-center justify-between text-[10px] font-bold">
+            <div class="grid grid-cols-5 gap-1 text-center text-[9px] sm:text-[10px] font-bold">
                 <span class="{{ $currentIndex >= 0 ? 'text-orange-600' : 'text-gray-400 dark:text-gray-500' }}">Received</span>
                 <span class="{{ $currentIndex >= 1 ? 'text-orange-600' : 'text-gray-400 dark:text-gray-500' }}">Confirmed</span>
                 <span class="{{ $currentIndex >= 2 ? 'text-orange-600' : 'text-gray-400 dark:text-gray-500' }}">Preparing</span>
                 <span class="{{ $currentIndex >= 3 ? 'text-orange-600' : 'text-gray-400 dark:text-gray-500' }}">Ready</span>
-                <span class="{{ $currentIndex >= 4 ? 'text-emerald-600' : 'text-gray-400 dark:text-gray-500' }}">Completed</span>
+                <span class="{{ $currentIndex >= 4 ? 'text-emerald-600' : 'text-gray-400 dark:text-gray-500' }}">Done</span>
             </div>
             <div class="w-full bg-gray-100 dark:bg-gray-800 h-2 rounded-full overflow-hidden mt-2">
                 <div class="bg-orange-600 h-full transition-all duration-500" style="width: {{ min(100, max(20, ($currentIndex + 1) * 20)) }}%"></div>

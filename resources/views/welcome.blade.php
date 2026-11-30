@@ -72,33 +72,36 @@
         body { font-family: 'Instrument Sans', 'Kantumruy Pro', sans-serif; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-orange-500 selection:text-white"
+<body class="bg-slate-950 text-slate-100 antialiased overflow-x-clip selection:bg-orange-500 selection:text-white"
       x-data="{
         billingAnnual: false,
         activePreviewTab: 'menu',
-        exchangeRate: 4100
-      }">
+        exchangeRate: 4100,
+        mobileNavOpen: false
+      }"
+      x-effect="document.body.classList.toggle('overflow-hidden', mobileNavOpen)"
+      @keydown.window.escape="mobileNavOpen = false">
 
     <!-- Top Glow Effect -->
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-orange-600/15 via-orange-500/5 to-transparent blur-3xl pointer-events-none -z-10"></div>
+    <div class="fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-orange-600/15 via-orange-500/5 to-transparent blur-3xl pointer-events-none -z-10"></div>
 
     <!-- Navigation Bar -->
-    <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/80 border-b border-slate-800/80 transition">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-950/90 border-b border-slate-800/80 transition">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 min-w-0">
             <!-- Brand Logo -->
-            <a href="{{ route('home') }}" class="flex items-center space-x-3 group">
-                <img src="{{ asset('images/sabayra-icon.png') }}" alt="SABAYRA" class="w-10 h-10 rounded-xl object-contain shadow-lg shadow-orange-600/30 group-hover:scale-105 transition" />
-                <div>
+            <a href="{{ route('home') }}" class="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
+                <img src="{{ asset('images/sabayra-icon.png') }}" alt="SABAYRA" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain shadow-lg shadow-orange-600/30 group-hover:scale-105 transition shrink-0" />
+                <div class="min-w-0">
                     <div class="flex items-center space-x-1.5">
-                        <span class="text-xl font-black tracking-tight text-white">SABAYRA</span>
-                        <span class="text-xs font-bold text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">CAMBODIA</span>
+                        <span class="text-lg sm:text-xl font-black tracking-tight text-white truncate">SABAYRA</span>
+                        <span class="hidden sm:inline-block text-xs font-bold text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20 shrink-0">CAMBODIA</span>
                     </div>
-                    <p class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">Smarter Business, Simpler Every Day.</p>
+                    <p class="hidden sm:block text-[10px] text-slate-400 tracking-wider uppercase font-semibold truncate">Smarter Business, Simpler Every Day.</p>
                 </div>
             </a>
 
             <!-- Desktop Nav Links -->
-            <nav class="hidden md:flex items-center space-x-8 text-sm font-semibold text-slate-300">
+            <nav class="hidden lg:flex items-center space-x-7 text-sm font-semibold text-slate-300 shrink-0">
                 <a href="#features" class="hover:text-orange-400 transition">Features</a>
                 <a href="#businesses" class="hover:text-orange-400 transition">Business Types</a>
                 <a href="#preview" class="hover:text-orange-400 transition">Live Preview</a>
@@ -113,16 +116,16 @@
                 <a href="#faq" class="hover:text-orange-400 transition">FAQ</a>
             </nav>
 
-            <!-- Right: Language Switcher & Auth Buttons -->
-            <div class="flex items-center space-x-3">
+            <!-- Right: Language Switcher, Auth Buttons & Mobile Hamburger -->
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <!-- Bilingual Switcher -->
-                <div class="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs font-semibold">
+                <div class="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px] sm:text-xs font-semibold shrink-0">
                     <a href="{{ route('locale.switch', 'en') }}"
-                       class="px-2.5 py-1 rounded-md transition {{ app()->getLocale() === 'en' ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white' }}">
+                       class="px-2 sm:px-2.5 py-1 rounded-md transition {{ app()->getLocale() === 'en' ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white' }}">
                         EN
                     </a>
                     <a href="{{ route('locale.switch', 'km') }}"
-                       class="px-2.5 py-1 rounded-md transition {{ app()->getLocale() === 'km' ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white' }}">
+                       class="px-2 sm:px-2.5 py-1 rounded-md transition {{ app()->getLocale() === 'km' ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white' }}">
                         ខ្មែរ
                     </a>
                 </div>
@@ -141,12 +144,71 @@
                     @endif
                 @else
                     <a href="{{ route('login') }}"
-                       class="text-xs font-bold text-slate-300 hover:text-white px-3 py-2 rounded-lg transition">
+                       class="hidden sm:inline-flex text-xs font-bold text-slate-300 hover:text-white px-3 py-2 rounded-lg transition">
                         {{ __('app.login') }}
                     </a>
 
                     <a href="{{ route('register') }}"
-                       class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-600/30 active:scale-95">
+                       class="hidden sm:inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-600/30 active:scale-95">
+                        {{ __('app.register') }}
+                    </a>
+                @endauth
+
+                <!-- Mobile & Tablet Menu Button -->
+                <button type="button"
+                        @click="mobileNavOpen = !mobileNavOpen"
+                        aria-label="Toggle navigation menu"
+                        class="lg:hidden inline-flex items-center justify-center p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition">
+                    <svg x-show="!mobileNavOpen" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <svg x-show="mobileNavOpen" x-cloak class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile / Tablet Navigation Panel -->
+        <div x-show="mobileNavOpen"
+             x-cloak
+             @click.outside="mobileNavOpen = false"
+             class="lg:hidden border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-xl px-4 py-4 space-y-2 shadow-2xl max-h-[calc(100dvh-4rem)] overflow-y-auto">
+            <div @click="if ($event.target.closest('a')) mobileNavOpen = false" class="flex flex-col space-y-1 text-sm font-semibold text-slate-200">
+                <a href="#features" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 hover:text-orange-400 transition">Features</a>
+                <a href="#businesses" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 hover:text-orange-400 transition">Business Types</a>
+                <a href="#preview" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 hover:text-orange-400 transition">Live Preview</a>
+                @if (config('subscription.plans_enabled', false))
+                    <a href="#pricing" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 hover:text-orange-400 transition">Pricing</a>
+                @else
+                    <a href="#free-access" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 text-emerald-400 transition flex items-center justify-between">
+                        <span>100% Free Access</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    </a>
+                @endif
+                <a href="#faq" class="px-3 py-2.5 rounded-xl hover:bg-slate-900 hover:text-orange-400 transition">FAQ</a>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                @auth
+                    @if (Auth::user()->is_super_admin)
+                        <a href="{{ route('admin.dashboard') }}" @click="mobileNavOpen = false"
+                           class="w-full py-2.5 px-4 text-center rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs uppercase tracking-wider transition">
+                            Open Super Admin
+                        </a>
+                    @else
+                        <a href="{{ route('business.dashboard') }}" @click="mobileNavOpen = false"
+                           class="w-full py-2.5 px-4 text-center rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs uppercase tracking-wider transition">
+                            My Workspace
+                        </a>
+                    @endif
+                @else
+                    <a href="{{ route('login') }}" @click="mobileNavOpen = false"
+                       class="w-full py-2.5 px-4 text-center rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider transition">
+                        {{ __('app.login') }}
+                    </a>
+                    <a href="{{ route('register') }}" @click="mobileNavOpen = false"
+                       class="w-full py-2.5 px-4 text-center rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white font-bold text-xs uppercase tracking-wider transition">
                         {{ __('app.register') }}
                     </a>
                 @endauth
@@ -155,14 +217,14 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden">
+    <section class="relative pt-10 pb-16 sm:pt-14 md:pt-20 md:pb-32 overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <!-- Badge Announcement -->
-            <div class="inline-flex items-center space-x-2 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent border border-orange-500/30 px-3.5 py-1.5 rounded-full mb-8 backdrop-blur-md">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <div class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent border border-orange-500/30 px-3.5 py-1.5 rounded-2xl sm:rounded-full mb-8 backdrop-blur-md max-w-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
                 <span class="text-xs font-bold text-orange-400">Next-Gen Multi-Tenant Platform for Cambodia</span>
-                <span class="text-slate-600">•</span>
-                <span class="text-xs text-slate-300 font-medium">Bakong KHQR & Dual Currency Ready</span>
+                <span class="hidden sm:inline text-slate-600">•</span>
+                <span class="text-xs text-slate-300 font-medium">Bakong KHQR &amp; Dual Currency Ready</span>
             </div>
 
             <!-- Main Heading -->
@@ -228,42 +290,42 @@
     <section class="py-12 bg-slate-950 border-y border-slate-900/80 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <!-- 4 Stats Cards Bar -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-orange-500/40 transition">
-                    <div class="w-12 h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center text-xl shadow-inner">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-12">
+                <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-orange-500/40 transition">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center text-xl shadow-inner shrink-0">
                         <i class="fi fi-rr-shop"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['active_outlets'] ?? 0) }}</div>
                         <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Outlets</div>
                     </div>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-blue-500/40 transition">
-                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-xl shadow-inner">
+                <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-blue-500/40 transition">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-xl shadow-inner shrink-0">
                         <i class="fi fi-rr-eye"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['menu_views'] ?? 0) }}</div>
                         <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Total Menu Views</div>
                     </div>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-purple-500/40 transition">
-                    <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-xl shadow-inner">
+                <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-purple-500/40 transition">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-xl shadow-inner shrink-0">
                         <i class="fi fi-rr-box-open"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['total_products'] ?? 0) }}</div>
                         <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Products & Dishes</div>
                     </div>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-emerald-500/40 transition">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shadow-inner">
+                <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-emerald-500/40 transition">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shadow-inner shrink-0">
                         <i class="fi fi-rr-shopping-bag"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['total_orders'] ?? 0) }}</div>
                         <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Orders Processed</div>
                     </div>
@@ -387,25 +449,25 @@
                 <p class="mt-3 text-slate-400 text-sm">Switch between platform modes to see how customers order, cashiers ring up sales, kitchens receive tickets, and smart tables connect.</p>
 
                 <!-- Mode Switcher Tabs -->
-                <div class="mt-8 inline-flex p-1.5 rounded-2xl bg-slate-950 border border-slate-800 space-x-1 text-xs sm:text-sm font-bold">
+                <div class="mt-8 inline-flex flex-wrap justify-center gap-1.5 max-w-full p-1.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm font-bold">
                     <button @click="activePreviewTab = 'menu'"
                             :class="activePreviewTab === 'menu' ? 'bg-orange-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
-                            class="px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                            class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition flex items-center space-x-2">
                         <span>📱 Digital QR Menu</span>
                     </button>
                     <button @click="activePreviewTab = 'pos'"
                             :class="activePreviewTab === 'pos' ? 'bg-orange-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
-                            class="px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                            class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition flex items-center space-x-2">
                         <span>💻 Touch POS Terminal</span>
                     </button>
                     <button @click="activePreviewTab = 'kds'"
                             :class="activePreviewTab === 'kds' ? 'bg-orange-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
-                            class="px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                            class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition flex items-center space-x-2">
                         <span>🍳 Kitchen Display (KDS)</span>
                     </button>
                     <button @click="activePreviewTab = 'table'"
                             :class="activePreviewTab === 'table' ? 'bg-orange-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
-                            class="px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                            class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition flex items-center space-x-2">
                         <span>🏷️ Smart QR Standee</span>
                     </button>
                 </div>
@@ -469,7 +531,7 @@
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">TOUCH POS TERMINAL #01</span>
                                 <span class="text-xs font-mono font-bold text-emerald-400">Cash Register OPEN</span>
                             </div>
-                            <div class="grid grid-cols-3 gap-2.5">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                                 <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-orange-500 cursor-pointer">
                                     <p class="text-xs font-bold text-white truncate">Espresso</p>
                                     <p class="text-xs font-mono font-bold text-orange-400 mt-1">$1.75</p>
@@ -823,7 +885,7 @@
                     <p class="mt-3 text-slate-400 text-sm">{{ __('app.pricing_subtitle') }}</p>
 
                     <!-- Billing Cycle Toggle -->
-                    <div class="mt-8 inline-flex items-center space-x-3 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+                    <div class="mt-8 inline-flex flex-wrap justify-center items-center gap-2 max-w-full bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
                         <button @click="billingAnnual = false"
                                 :class="!billingAnnual ? 'bg-orange-600 text-white font-bold shadow' : 'text-slate-400 hover:text-white'"
                                 class="px-4 py-2 rounded-xl text-xs sm:text-sm transition">
@@ -841,7 +903,7 @@
                 <!-- Dynamic Plans Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     @foreach ($plans as $plan)
-                        <div class="rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 {{ $plan->is_popular ? 'bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-orange-500 shadow-xl shadow-orange-500/10 relative scale-105' : 'bg-slate-900/60 border border-slate-800 hover:border-slate-700' }}">
+                        <div class="rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 {{ $plan->is_popular ? 'bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-orange-500 shadow-xl shadow-orange-500/10 relative lg:scale-105' : 'bg-slate-900/60 border border-slate-800 hover:border-slate-700' }}">
 
                             @if ($plan->is_popular)
                                 <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[10px] font-extrabold uppercase px-3 py-1 rounded-full tracking-wider shadow">

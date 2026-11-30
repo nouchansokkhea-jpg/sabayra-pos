@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-900">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $business->name }} - {{ __('Touch POS Terminal') }}</title>
@@ -34,6 +34,12 @@
         'delivery' => '🛵 Delivery',
         'service' => '✨ In-Shop Service',
     ];
+    $posOrderGridClass = match (count($allowedOrderTypes)) {
+        1 => 'grid-cols-1',
+        2 => 'grid-cols-2',
+        3 => 'grid-cols-3',
+        default => 'grid-cols-2 sm:grid-cols-4',
+    };
     $bookingsJs = \Illuminate\Support\Js::from(
         ($upcomingBookings ?? collect())->map(fn ($b): array => [
             'id' => $b->id,
@@ -49,12 +55,13 @@
 
 <body class="h-full overflow-hidden select-none bg-slate-900 text-slate-100 font-sans"
       x-data="posApp()"
+      @keydown.window.escape="showCustomizerModal = false; showPaymentModal = false; showCloseSessionModal = false; mobileCartOpen = false"
       x-cloak>
 
     @if(!$activeSession)
         <!-- Screen: No Active Shift -> Open Register Shift Modal -->
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
-            <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-6">
+        <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-3 sm:p-4">
+            <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl text-center space-y-6">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -111,20 +118,20 @@
     @endif
 
     <!-- Main Touch POS Application Grid -->
-    <div class="h-screen flex flex-col overflow-hidden">
+    <div class="h-dvh flex flex-col overflow-hidden min-w-0">
         <!-- Top Terminal Nav Bar -->
-        <header class="h-14 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
-            <div class="flex items-center space-x-4">
-                <a href="{{ route('business.dashboard') }}" class="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition" title="{{ __('Back to Dashboard') }}">
+        <header class="h-14 bg-slate-950 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 min-w-0">
+            <div class="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                <a href="{{ route('business.dashboard') }}" class="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0" title="{{ __('Back to Dashboard') }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
-                <div class="flex items-center space-x-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h1 class="font-extrabold text-base text-white tracking-tight flex items-center gap-2">
-                        <span>{{ $business->name }}</span>
-                        <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono font-bold">POS</span>
+                <div class="flex items-center space-x-2 min-w-0 flex-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                    <h1 class="font-extrabold text-sm sm:text-base text-white tracking-tight flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span class="truncate">{{ $business->name }}</span>
+                        <span class="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono font-bold shrink-0">POS</span>
                         @if(!empty($categoryMeta['name_en']))
-                            <span class="hidden md:inline-block text-[11px] px-2 py-0.5 rounded bg-slate-800 text-orange-300 border border-slate-700 font-bold">
+                            <span class="hidden lg:inline-block text-[11px] px-2 py-0.5 rounded bg-slate-800 text-orange-300 border border-slate-700 font-bold shrink-0">
                                 {{ $categoryMeta['name_en'] }}
                             </span>
                         @endif
@@ -132,25 +139,25 @@
                 </div>
             </div>
 
-            <div class="flex items-center space-x-3 text-xs">
+            <div class="flex items-center space-x-2 sm:space-x-3 text-xs shrink-0">
                 @if($activeSession)
-                    <div class="hidden sm:flex items-center space-x-2 text-slate-400 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <div class="hidden lg:flex items-center space-x-2 text-slate-400 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
                         <span>Cashier: <strong class="text-slate-200">{{ auth()->user()->name }}</strong></span>
                         <span>•</span>
                         <span>Shift Float: <strong class="text-emerald-400 font-mono">${{ number_format($activeSession->opening_cash, 2) }}</strong></span>
                     </div>
 
-                    <button type="button" @click="showCloseSessionModal = true" class="px-3 py-1.5 bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600 hover:text-white rounded-xl font-bold transition">
+                    <button type="button" @click="showCloseSessionModal = true" class="px-2.5 sm:px-3 py-1.5 bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600 hover:text-white rounded-xl font-bold transition whitespace-nowrap">
                         {{ __('End Shift') }}
                     </button>
                 @endif
             </div>
         </header>
 
-        <!-- Main Workspace (Catalog on Left, Cart Register on Right) -->
-        <div class="flex-1 flex overflow-hidden">
+        <!-- Main Workspace (Catalog on Left, Cart Register on Right / Mobile Slide-Up Sheet) -->
+        <div class="flex-1 flex overflow-hidden relative min-w-0">
             <!-- Left / Catalog Area -->
-            <div class="flex-1 flex flex-col bg-slate-900 overflow-hidden border-r border-slate-800">
+            <div class="flex-1 min-w-0 flex flex-col bg-slate-900 overflow-hidden md:border-r md:border-slate-800">
                 <!-- Search, Barcode Scan & Category Filters Bar -->
                 <div class="p-3 bg-slate-950/60 border-b border-slate-800/80 space-y-2">
                     <div class="flex flex-col sm:flex-row gap-2">
@@ -191,8 +198,8 @@
                 </div>
 
                 <!-- Product Grid (Touch Buttons) -->
-                <div class="flex-1 overflow-y-auto p-4">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+                <div class="flex-1 overflow-y-auto p-3 sm:p-4 pb-24 md:pb-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3">
                         @foreach($categories as $category)
                             @foreach($category->products as $item)
                                 @php
@@ -246,11 +253,40 @@
                 </div>
             </div>
 
-            <!-- Right / Cart Register Area -->
-            <div class="w-96 lg:w-[420px] bg-slate-950 flex flex-col shrink-0">
+            <!-- Sticky Mobile Bottom Cart Bar (< 768px) -->
+            <div class="fixed bottom-3 inset-x-3 z-30 md:hidden" x-show="!mobileCartOpen">
+                <button type="button"
+                        @click="mobileCartOpen = true"
+                        class="w-full px-4 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xl shadow-emerald-950/60 flex items-center justify-between gap-2 font-bold text-sm active:scale-98 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-full bg-white text-emerald-800 font-black text-xs flex items-center justify-center shrink-0" x-text="cartItemCount()"></span>
+                        <span class="truncate">{{ __('Review Ticket & Charge') }}</span>
+                    </div>
+                    <div class="text-right font-mono shrink-0">
+                        <span x-text="'$' + total().toFixed(2)"></span>
+                        <span class="text-[11px] opacity-85 ml-1 hidden sm:inline" x-text="'(' + totalKhr() + ' ៛)'"></span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Right / Cart Register Area (Side Panel on Tablet/Desktop, Full-Height Sheet on Mobile) -->
+            <div :class="mobileCartOpen ? 'fixed inset-0 z-40 flex' : 'hidden md:flex md:w-80 lg:w-96 xl:w-[420px]'"
+                 class="w-full bg-slate-950 flex-col shrink-0 min-w-0">
+                <!-- Mobile Cart Sheet Header -->
+                <div class="flex md:hidden items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center" x-text="cartItemCount()"></span>
+                        <span class="font-bold text-sm text-white">{{ __('Current Ticket') }}</span>
+                    </div>
+                    <button type="button" @click="mobileCartOpen = false"
+                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+                        &larr; {{ __('Back to Catalog') }}
+                    </button>
+                </div>
+
                 <!-- Cart Header: Order Type, Table, Staff & Schedule -->
-                <div class="p-3 border-b border-slate-800 space-y-2">
-                    <div class="grid grid-cols-{{ count($allowedOrderTypes) }} gap-1 bg-slate-900 p-1 rounded-xl">
+                <div class="p-3 border-b border-slate-800 space-y-2 shrink-0">
+                    <div class="grid {{ $posOrderGridClass }} gap-1 bg-slate-900 p-1 rounded-xl">
                         @foreach($allowedOrderTypes as $ot)
                             <button type="button" @click="orderType = '{{ $ot }}'"
                                     :class="orderType === '{{ $ot }}' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-400 hover:text-white font-medium'"
@@ -388,11 +424,11 @@
     </div>
 
     <!-- Modal: Variant / Addon Customizer -->
-    <div x-show="showCustomizerModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" style="display: none;">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+    <div x-show="showCustomizerModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/80 p-3 sm:p-4" style="display: none;">
+        <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center pb-3 border-b border-slate-800">
-                <h3 class="font-bold text-base text-white" x-text="customizingItem?.name_en"></h3>
-                <button type="button" @click="showCustomizerModal = false" class="text-slate-400 hover:text-white">&times;</button>
+                <h3 class="font-bold text-base text-white pr-4 truncate" x-text="customizingItem?.name_en"></h3>
+                <button type="button" @click="showCustomizerModal = false" class="text-slate-400 hover:text-white p-1 text-xl leading-none">&times;</button>
             </div>
 
             <!-- Variants (Size / Color / Shade / Option) -->
@@ -401,7 +437,7 @@
                     <label class="block text-xs font-bold text-slate-400 uppercase mb-2">
                         {{ $showVariantMatrix ? 'Select Size / Color / Shade' : 'Select Variant' }}
                     </label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <template x-for="v in customizingItem.variants" :key="v.id">
                             <button type="button" @click="selectedVariant = v"
                                     :class="selectedVariant?.id === v.id ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-800 text-slate-300 border-slate-700'"
@@ -432,21 +468,21 @@
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Sugar Level</label>
-                        <div class="grid grid-cols-5 gap-1 text-[11px]">
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[11px]">
                             <template x-for="s in ['0%', '25%', '50%', '75%', '100%']" :key="s">
                                 <button type="button" @click="drinkOptions.sugar = s"
                                         :class="drinkOptions.sugar === s ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-800 text-slate-300'"
-                                        class="py-1 rounded-lg transition" x-text="s"></button>
+                                        class="py-1.5 rounded-lg transition" x-text="s"></button>
                             </template>
                         </div>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Ice Level</label>
-                        <div class="grid grid-cols-4 gap-1 text-[11px]">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
                             <template x-for="ice in ['No Ice', 'Less Ice', 'Normal', 'Extra']" :key="ice">
                                 <button type="button" @click="drinkOptions.ice = ice"
                                         :class="drinkOptions.ice === ice ? 'bg-sky-600 text-white font-bold' : 'bg-slate-800 text-slate-300'"
-                                        class="py-1 rounded-lg transition" x-text="ice"></button>
+                                        class="py-1.5 rounded-lg transition" x-text="ice"></button>
                             </template>
                         </div>
                     </div>
@@ -478,15 +514,15 @@
     </div>
 
     <!-- Modal: Multi-Payment Settlement & Change Calculator -->
-    <div x-show="showPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" style="display: none;">
-        <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+    <div x-show="showPaymentModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/80 p-3 sm:p-4" style="display: none;">
+        <div class="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center pb-3 border-b border-slate-800">
-                <h3 class="font-black text-lg text-white">Select Payment & Settle</h3>
-                <button type="button" @click="showPaymentModal = false" class="text-slate-400 hover:text-white">&times;</button>
+                <h3 class="font-black text-base sm:text-lg text-white">Select Payment &amp; Settle</h3>
+                <button type="button" @click="showPaymentModal = false" class="text-slate-400 hover:text-white p-1 text-xl leading-none">&times;</button>
             </div>
 
             <!-- Amount Due Banner -->
-            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex justify-between items-center gap-2">
                 <span class="text-xs font-bold text-slate-400 uppercase">Total Due:</span>
                 <div class="text-right">
                     <span class="font-mono font-black text-2xl text-emerald-400" x-text="'$' + total().toFixed(2)"></span>
@@ -495,7 +531,7 @@
             </div>
 
             <!-- Payment Methods Tabs -->
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button type="button" @click="paymentMethod = 'cash'"
                         :class="paymentMethod === 'cash' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'"
                         class="py-2.5 rounded-xl text-xs font-bold transition">
@@ -515,7 +551,7 @@
 
             <!-- Cash Tendered & Change Helper -->
             <div x-show="paymentMethod === 'cash'" class="space-y-3">
-                <div class="grid grid-cols-4 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <button type="button" @click="setTendered(total())" class="py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl">Exact Cash</button>
                     <button type="button" @click="setTendered(10)" class="py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl">$10</button>
                     <button type="button" @click="setTendered(20)" class="py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl">$20</button>
@@ -548,8 +584,8 @@
 
     <!-- Modal: Close Register Shift -->
     @if($activeSession)
-        <div x-show="showCloseSessionModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" style="display: none;">
-            <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div x-show="showCloseSessionModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/80 p-3 sm:p-4" style="display: none;">
+            <div class="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
                 <div class="flex justify-between items-center pb-3 border-b border-slate-800">
                     <h3 class="font-bold text-base text-white">{{ __('Close POS Register Shift') }}</h3>
                     <button type="button" @click="showCloseSessionModal = false" class="text-slate-400 hover:text-white">&times;</button>
@@ -606,6 +642,7 @@
                 showDrinkPresets: {{ $showDrinkPresets ? 'true' : 'false' }},
                 drinkOptions: { temp: 'Iced', sugar: '50%', ice: 'Normal' },
                 cart: [],
+                mobileCartOpen: false,
                 showCustomizerModal: false,
                 customizingItem: null,
                 selectedVariant: null,
@@ -720,6 +757,10 @@
                     }
                 },
 
+                cartItemCount() {
+                    return this.cart.reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+                },
+
                 removeItem(idx) {
                     this.cart.splice(idx, 1);
                 },
@@ -807,6 +848,7 @@
                         const data = await response.json();
                         if (response.ok && data.success) {
                             this.cart = [];
+                            this.mobileCartOpen = false;
                             this.showPaymentModal = false;
                             // Open receipt in new tab/window for 80mm printing
                             window.open(data.receipt_url + '?print=true', '_blank', 'width=350,height=600');

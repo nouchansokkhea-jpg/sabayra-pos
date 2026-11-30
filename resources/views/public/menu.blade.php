@@ -10,6 +10,12 @@
     $defaultPublicOrderType = (! empty($tableNumber) && in_array('dine_in', $allowedOrderTypes, true))
         ? 'dine_in'
         : ($allowedOrderTypes[0] ?? 'takeaway');
+    $publicOrderGridClass = match (count($allowedOrderTypes)) {
+        1 => 'grid-cols-1',
+        2 => 'grid-cols-2',
+        3 => 'grid-cols-3',
+        default => 'grid-cols-2 sm:grid-cols-4',
+    };
     $searchPlaceholder = app()->getLocale() === 'km'
         ? ($sfCfg['search_placeholder_km'] ?? 'ស្វែងរកមុខម្ហូប ឬទំនិញ...')
         : ($sfCfg['search_placeholder_en'] ?? 'Search dishes, drinks, or items...');
@@ -18,7 +24,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50 dark:bg-gray-950">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $business->name }} - {{ $sfCfg['title_en'] ?? 'Digital Menu' }}</title>
@@ -58,8 +64,10 @@
         .ring-brand { --tw-ring-color: var(--brand-primary) !important; }
     </style>
 </head>
-<body class="h-full font-sans antialiased text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-950 pb-28"
-      x-data="menuCartApp()">
+<body class="min-h-full font-sans antialiased text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-950 pb-28 overflow-x-clip"
+      x-data="menuCartApp()"
+      x-effect="document.body.classList.toggle('overflow-hidden', productModalOpen || cartDrawerOpen || openingHoursModalOpen)"
+      @keydown.window.escape="productModalOpen = false; cartDrawerOpen = false; openingHoursModalOpen = false">
 
     <!-- Business Cover & Header Banner -->
     <div class="relative bg-gray-900 text-white">
@@ -72,8 +80,8 @@
         @endif
 
         <div class="max-w-4xl mx-auto px-4 sm:px-6 relative -mt-16 sm:-mt-20 pb-4">
-            <div class="flex items-end space-x-4">
-                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white dark:bg-gray-800 p-1 shadow-lg shrink-0 border-2 border-white dark:border-gray-700">
+            <div class="flex items-end space-x-3 sm:space-x-4 min-w-0">
+                <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-white dark:bg-gray-800 p-1 shadow-lg shrink-0 border-2 border-white dark:border-gray-700">
                     @if ($business->logo_url)
                         <img src="{{ $business->logo_url }}" alt="" class="w-full h-full rounded-xl object-cover">
                     @else
@@ -83,8 +91,8 @@
                     @endif
                 </div>
 
-                <div class="grow pb-1">
-                    <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-sm flex items-center">
+                <div class="grow min-w-0 pb-1">
+                    <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white drop-shadow-sm truncate">
                         {{ $business->name }}
                     </h1>
                     @if ($business->tagline)
@@ -519,7 +527,7 @@
         <div class="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" @click="productModalOpen = false"></div>
 
         <div class="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
-            <div class="relative w-full max-w-md bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-gray-800 p-6 space-y-5"
+            <div class="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-gray-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 p-5 sm:p-6 space-y-5"
                  @click.away="productModalOpen = false">
                 <!-- Close Button -->
                 <button @click="productModalOpen = false" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-white">
@@ -590,23 +598,23 @@
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-600 dark:text-gray-300 uppercase mb-1">Sugar Level</label>
-                            <div class="grid grid-cols-5 gap-1 text-[11px]">
+                            <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-[11px]">
                                 <template x-for="sugarOpt in ['0%', '25%', '50%', '75%', '100%']" :key="sugarOpt">
                                     <button type="button" @click="modalDrinkOptions.sugar = sugarOpt"
                                             :style="modalDrinkOptions.sugar === sugarOpt ? 'background-color: var(--brand-primary); color: #fff;' : ''"
                                             :class="modalDrinkOptions.sugar === sugarOpt ? 'font-bold' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'"
-                                            class="py-1 rounded-lg border border-gray-200 dark:border-gray-700 transition" x-text="sugarOpt"></button>
+                                            class="py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 transition" x-text="sugarOpt"></button>
                                 </template>
                             </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-gray-600 dark:text-gray-300 uppercase mb-1">Ice Level</label>
-                            <div class="grid grid-cols-4 gap-1 text-[11px]">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
                                 <template x-for="iceOpt in ['No Ice', 'Less Ice', 'Normal', 'Extra']" :key="iceOpt">
                                     <button type="button" @click="modalDrinkOptions.ice = iceOpt"
                                             :style="modalDrinkOptions.ice === iceOpt ? 'background-color: var(--brand-primary); color: #fff;' : ''"
                                             :class="modalDrinkOptions.ice === iceOpt ? 'font-bold' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'"
-                                            class="py-1 rounded-lg border border-gray-200 dark:border-gray-700 transition" x-text="iceOpt"></button>
+                                            class="py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 transition" x-text="iceOpt"></button>
                                 </template>
                             </div>
                         </div>
@@ -636,142 +644,146 @@
     <div x-show="cartDrawerOpen" class="relative z-50" style="display: none;" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" @click="cartDrawerOpen = false"></div>
 
-        <div class="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div class="w-screen max-w-md bg-white dark:bg-gray-900 shadow-2xl flex flex-col justify-between p-6">
-                <!-- Top Header -->
-                <div>
-                    <div class="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
-                        <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ __('menu.cart') }}</h2>
-                        <button @click="cartDrawerOpen = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
-                    </div>
-
-                    <!-- Items List -->
-                    <div class="mt-4 space-y-3 overflow-y-auto max-h-[40vh] divide-y divide-gray-100 dark:divide-gray-800">
-                        <template x-for="(item, index) in cart" :key="index">
-                            <div class="pt-3 flex items-start justify-between text-xs">
-                                <div>
-                                    <p class="font-bold text-gray-900 dark:text-white" x-text="item.product_name"></p>
-                                    <template x-if="item.variant_name">
-                                        <p class="text-[11px] text-gray-600 dark:text-gray-300 font-medium" x-text="'Size: ' + item.variant_name"></p>
-                                    </template>
-                                    <p class="font-bold mt-0.5" style="color: var(--brand-primary);" x-text="'$' + (item.unit_price * item.quantity).toFixed(2)"></p>
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    <span class="font-bold text-gray-900 dark:text-white" x-text="'x' + item.quantity"></span>
-                                    <button type="button" @click="cart.splice(index, 1); saveCart();" class="text-red-500 hover:text-red-700 font-bold ml-2">✕</button>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
+        <div class="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
+            <div class="w-screen max-w-md h-full bg-white dark:bg-gray-900 shadow-2xl flex flex-col overflow-hidden">
+                <!-- Fixed Top Header -->
+                <div class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
+                    <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ __('menu.cart') }}</h2>
+                    <button type="button" @click="cartDrawerOpen = false" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
 
-                <!-- Checkout Form -->
-                <form @submit.prevent="submitOrder" novalidate class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-800 text-xs">
-                    @php
-                        $publicOrderLabels = ['dine_in' => 'Dine-In', 'takeaway' => 'Pickup / Takeaway', 'delivery' => 'Delivery'];
-                    @endphp
-                    <div>
-                        <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Order Option</label>
-                        <div class="grid grid-cols-{{ count($allowedOrderTypes) }} gap-2">
-                            @foreach ($allowedOrderTypes as $ot)
-                                <button type="button" @click="orderType = '{{ $ot }}'"
-                                        :style="orderType === '{{ $ot }}' ? 'background-color: var(--brand-primary); color: #fff;' : ''"
-                                        :class="orderType === '{{ $ot }}' ? 'font-bold' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'"
-                                        class="py-2 rounded-xl text-center transition">{{ $publicOrderLabels[$ot] ?? ucfirst($ot) }}</button>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    @if (in_array('dine_in', $allowedOrderTypes, true))
-                        <div x-show="orderType === 'dine_in'">
-                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Table Number *</label>
-                            <input type="text" x-model="tableNumber" placeholder="e.g. 1, 2, A5..." class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
-                        </div>
-                    @endif
-
-                    @if ($showPreOrder)
-                        <div>
-                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Pickup / Cake Pre-Order Date &amp; Time</label>
-                            <input type="datetime-local" x-model="scheduledFor" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
-                        </div>
-                    @endif
-
-                    <div x-show="orderType === 'delivery'" style="display: none;">
-                        <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Delivery Address *</label>
-                        <input type="text" x-model="deliveryAddress" placeholder="Street, house number, landmarks..." class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Your Name *</label>
-                            <input type="text" x-model="customerName" placeholder="Name" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
-                        </div>
-                        <div>
-                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Phone Number *</label>
-                            <input type="text" x-model="customerPhone" placeholder="012 345 678" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1.5">Payment Method</label>
-                        <div class="space-y-2" x-show="availablePaymentMethods().length > 0">
-                            <template x-for="method in availablePaymentMethods()" :key="method.code">
-                                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition"
-                                       :class="paymentMethod === method.code ? 'border-orange-500 bg-orange-50/60 dark:bg-orange-950/30' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'">
-                                    <input type="radio" name="checkout_payment_method" :value="method.code" x-model="paymentMethod"
-                                           class="mt-0.5 text-orange-600 focus:ring-orange-500">
-                                    <div class="flex-1 min-w-0">
-                                        <div class="flex items-center gap-2">
-                                            <template x-if="method.logo">
-                                                <img :src="method.logo" :alt="method.label" class="h-4 w-4 object-contain rounded bg-white">
-                                            </template>
-                                            <span class="font-bold text-gray-900 dark:text-white text-xs" x-text="method.label"></span>
-                                        </div>
-                                        <p class="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5 leading-snug" x-text="method.description"></p>
+                <!-- Scrollable Cart Items + Checkout Fields + Sticky Footer CTA -->
+                <form @submit.prevent="submitOrder" novalidate class="flex-1 flex flex-col min-h-0 overflow-hidden text-xs">
+                    <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+                        <!-- Items List -->
+                        <div class="space-y-3 divide-y divide-gray-100 dark:divide-gray-800">
+                            <template x-for="(item, index) in cart" :key="index">
+                                <div class="pt-3 first:pt-0 flex items-start justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-gray-900 dark:text-white" x-text="item.product_name"></p>
+                                        <template x-if="item.variant_name">
+                                            <p class="text-[11px] text-gray-600 dark:text-gray-300 font-medium" x-text="'Size: ' + item.variant_name"></p>
+                                        </template>
+                                        <p class="font-bold mt-0.5" style="color: var(--brand-primary);" x-text="'$' + (item.unit_price * item.quantity).toFixed(2)"></p>
                                     </div>
-                                </label>
+                                    <div class="flex items-center space-x-2 shrink-0">
+                                        <span class="font-bold text-gray-900 dark:text-white" x-text="'x' + item.quantity"></span>
+                                        <button type="button" @click="cart.splice(index, 1); saveCart();" class="text-red-500 hover:text-red-700 font-bold ml-2 p-1">✕</button>
+                                    </div>
+                                </div>
                             </template>
                         </div>
-                        <div x-show="availablePaymentMethods().length === 0" class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                            No online payment method is currently enabled for this order channel.
+
+                        @php
+                            $publicOrderLabels = ['dine_in' => 'Dine-In', 'takeaway' => 'Pickup / Takeaway', 'delivery' => 'Delivery'];
+                        @endphp
+                        <div class="pt-3 border-t border-gray-200 dark:border-gray-800">
+                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1.5">Order Option</label>
+                            <div class="grid {{ $publicOrderGridClass }} gap-2">
+                                @foreach ($allowedOrderTypes as $ot)
+                                    <button type="button" @click="orderType = '{{ $ot }}'"
+                                            :style="orderType === '{{ $ot }}' ? 'background-color: var(--brand-primary); color: #fff;' : ''"
+                                            :class="orderType === '{{ $ot }}' ? 'font-bold' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'"
+                                            class="py-2 px-2 rounded-xl text-center transition truncate">{{ $publicOrderLabels[$ot] ?? ucfirst($ot) }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        @if (in_array('dine_in', $allowedOrderTypes, true))
+                            <div x-show="orderType === 'dine_in'">
+                                <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Table Number *</label>
+                                <input type="text" x-model="tableNumber" placeholder="e.g. 1, 2, A5..." class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
+                            </div>
+                        @endif
+
+                        @if ($showPreOrder)
+                            <div>
+                                <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Pickup / Cake Pre-Order Date &amp; Time</label>
+                                <input type="datetime-local" x-model="scheduledFor" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
+                            </div>
+                        @endif
+
+                        <div x-show="orderType === 'delivery'" style="display: none;">
+                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Delivery Address *</label>
+                            <input type="text" x-model="deliveryAddress" placeholder="Street, house number, landmarks..." class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Your Name *</label>
+                                <input type="text" x-model="customerName" placeholder="Name" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1">Phone Number *</label>
+                                <input type="text" x-model="customerPhone" placeholder="012 345 678" class="w-full rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white px-3 py-2 text-xs">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 mb-1.5">Payment Method</label>
+                            <div class="space-y-2" x-show="availablePaymentMethods().length > 0">
+                                <template x-for="method in availablePaymentMethods()" :key="method.code">
+                                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition"
+                                           :class="paymentMethod === method.code ? 'border-orange-500 bg-orange-50/60 dark:bg-orange-950/30' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'">
+                                        <input type="radio" name="checkout_payment_method" :value="method.code" x-model="paymentMethod"
+                                               class="mt-0.5 text-orange-600 focus:ring-orange-500">
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <template x-if="method.logo">
+                                                    <img :src="method.logo" :alt="method.label" class="h-4 w-4 object-contain rounded bg-white">
+                                                </template>
+                                                <span class="font-bold text-gray-900 dark:text-white text-xs" x-text="method.label"></span>
+                                            </div>
+                                            <p class="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5 leading-snug" x-text="method.description"></p>
+                                        </div>
+                                    </label>
+                                </template>
+                            </div>
+                            <div x-show="availablePaymentMethods().length === 0" class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                                No online payment method is currently enabled for this order channel.
+                            </div>
+                        </div>
+
+                        <!-- Total Calculation -->
+                        <div class="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5">
+                            <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300">
+                                <span x-text="pricingConfig.tax_inclusive ? 'Subtotal (Incl. Tax)' : 'Subtotal'"></span>
+                                <span class="font-mono font-semibold" x-text="'$' + cartSubtotalAmount.toFixed(2)"></span>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300" x-show="cartServiceChargeAmount > 0">
+                                <span x-text="'Service Charge (' + Number(pricingConfig.service_charge_rate).toFixed(2) + '%)'"></span>
+                                <span class="font-mono font-semibold" x-text="'$' + cartServiceChargeAmount.toFixed(2)"></span>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300" x-show="cartTaxAmount > 0">
+                                <span x-text="(pricingConfig.tax_name || 'VAT') + ' (' + Number(pricingConfig.tax_rate).toFixed(2) + '%' + (pricingConfig.tax_inclusive ? ' included' : '') + ')'"></span>
+                                <span class="font-mono font-semibold" x-text="'$' + cartTaxAmount.toFixed(2)"></span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Total Calculation -->
-                    <div class="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5">
-                        <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300">
-                            <span x-text="pricingConfig.tax_inclusive ? 'Subtotal (Incl. Tax)' : 'Subtotal'"></span>
-                            <span class="font-mono font-semibold" x-text="'$' + cartSubtotalAmount.toFixed(2)"></span>
+                    <!-- Sticky Drawer Totals & Submit Footer -->
+                    <div class="px-4 sm:px-6 py-3.5 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-sm text-gray-900 dark:text-white">Total (USD)</div>
+                                <div class="text-[11px] text-gray-600 dark:text-gray-300 font-mono"
+                                     x-text="'≈ ' + (Math.round((cartTotalAmount * Number(pricingConfig.exchange_rate_khr || 4100)) / 100) * 100).toLocaleString() + ' ៛'"></div>
+                            </div>
+                            <span class="font-black text-lg font-mono" style="color: var(--brand-primary);" x-text="'$' + cartTotalAmount.toFixed(2)"></span>
                         </div>
-                        <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300" x-show="cartServiceChargeAmount > 0">
-                            <span x-text="'Service Charge (' + Number(pricingConfig.service_charge_rate).toFixed(2) + '%)'"></span>
-                            <span class="font-mono font-semibold" x-text="'$' + cartServiceChargeAmount.toFixed(2)"></span>
-                        </div>
-                        <div class="flex justify-between text-xs text-gray-700 dark:text-gray-300" x-show="cartTaxAmount > 0">
-                            <span x-text="(pricingConfig.tax_name || 'VAT') + ' (' + Number(pricingConfig.tax_rate).toFixed(2) + '%' + (pricingConfig.tax_inclusive ? ' included' : '') + ')'"></span>
-                            <span class="font-mono font-semibold" x-text="'$' + cartTaxAmount.toFixed(2)"></span>
-                        </div>
-                        <div class="flex justify-between font-bold text-sm text-gray-900 dark:text-white pt-1.5 border-t border-gray-100 dark:border-gray-800">
-                            <span>Total (USD)</span>
-                            <span class="font-black" style="color: var(--brand-primary);" x-text="'$' + cartTotalAmount.toFixed(2)"></span>
-                        </div>
-                        <div class="flex justify-between text-xs text-gray-600 dark:text-gray-300 font-medium">
-                            <span>Khmer Riel Equivalent</span>
-                            <span class="font-bold text-gray-900 dark:text-white" x-text="(Math.round((cartTotalAmount * Number(pricingConfig.exchange_rate_khr || 4100)) / 100) * 100).toLocaleString() + ' ៛'"></span>
-                        </div>
-                    </div>
 
-                    <button type="submit" :disabled="isSubmitting || cart.length === 0 || availablePaymentMethods().length === 0"
-                            style="background-color: var(--brand-primary);"
-                            class="w-full py-3 text-white font-bold rounded-xl shadow-md transition disabled:opacity-50 hover:opacity-95 flex items-center justify-center gap-2">
-                        <span x-show="!isSubmitting">{{ __('menu.place_order') }}</span>
-                        <span x-show="isSubmitting" style="display: none;" class="flex items-center gap-2">
-                            <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-                            <span>Processing Order...</span>
-                        </span>
-                    </button>
+                        <button type="submit" :disabled="isSubmitting || cart.length === 0 || availablePaymentMethods().length === 0"
+                                style="background-color: var(--brand-primary);"
+                                class="w-full py-3 text-white font-bold rounded-xl shadow-md transition disabled:opacity-50 hover:opacity-95 flex items-center justify-center gap-2">
+                            <span x-show="!isSubmitting">{{ __('menu.place_order') }}</span>
+                            <span x-show="isSubmitting" style="display: none;" class="flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                                <span>Processing Order...</span>
+                            </span>
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -780,8 +792,8 @@
     <!-- Opening Hours Schedule Modal -->
     <div x-show="openingHoursModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
         <div class="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" @click="openingHoursModalOpen = false"></div>
-        <div class="relative min-h-screen flex items-center justify-center p-4">
-            <div class="relative w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl p-6 shadow-2xl border border-gray-100 dark:border-gray-800" @click.outside="openingHoursModalOpen = false">
+        <div class="relative min-h-full flex items-center justify-center p-4">
+            <div class="relative w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-white dark:bg-gray-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800" @click.outside="openingHoursModalOpen = false">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                     <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                         <span>🕒 Opening Hours</span>

@@ -1,23 +1,23 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     @if(in_array('revenue_chart', $activePanels, true))
-        <div class="lg:col-span-2 p-6 bg-gray-800/90 border border-gray-700/70 rounded-2xl shadow-xs">
-            <div class="flex items-center justify-between mb-4">
-                <div>
+        <div class="lg:col-span-2 min-w-0 p-4 sm:p-6 bg-gray-800/90 border border-gray-700/70 rounded-2xl shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="min-w-0">
                     <h3 class="text-base font-bold text-white">Revenue Trend (Last 7 Days)</h3>
                     <p class="text-xs text-slate-300 font-medium">Daily paid checkout revenue in USD</p>
                 </div>
-                <a href="{{ route('business.analytics.index') }}" class="text-xs font-bold text-orange-400 hover:text-orange-300">
+                <a href="{{ route('business.analytics.index') }}" class="text-xs font-bold text-orange-400 hover:text-orange-300 shrink-0">
                     Deep Analytics &rarr;
                 </a>
             </div>
-            <div class="h-64">
+            <div class="relative w-full max-w-full h-56 sm:h-64 overflow-hidden">
                 <canvas id="revenueTrendChart"></canvas>
             </div>
         </div>
     @endif
 
     <!-- Security & Health Overview -->
-    <div class="{{ in_array('revenue_chart', $activePanels, true) ? '' : 'lg:col-span-3' }} p-6 bg-gray-800/90 border border-gray-700/70 rounded-2xl shadow-xs flex flex-col justify-between">
+    <div class="{{ in_array('revenue_chart', $activePanels, true) ? '' : 'lg:col-span-3' }} min-w-0 p-4 sm:p-6 bg-gray-800/90 border border-gray-700/70 rounded-2xl shadow-xs flex flex-col justify-between">
         <div>
             <h3 class="text-base font-bold text-white mb-1 flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>

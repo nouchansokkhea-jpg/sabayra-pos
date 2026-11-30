@@ -62,8 +62,8 @@
     </div>
 
     <!-- Create Coupon Modal -->
-    <div x-show="addCoupon" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/80 p-4" style="display: none;">
-        <div @click.away="addCoupon = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-sm w-full p-6 border border-gray-700 shadow-2xl">
+    <div x-show="addCoupon" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-gray-900/80 p-3 sm:p-4" style="display: none;">
+        <div @click.away="addCoupon = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 border border-gray-700 shadow-2xl">
             <h3 class="text-base font-black text-gray-900 dark:text-white">Create Coupon Code</h3>
 
             <form method="POST" action="{{ route('business.coupons.store') }}" class="mt-4 space-y-3 text-xs">

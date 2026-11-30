@@ -37,25 +37,27 @@
     @endif
 
     <!-- Row 1: Peak Hours Distribution Bar Chart -->
-    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700/60 mb-4">
-            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Hourly Traffic & Order Volume (Peak Hours)</h4>
+    <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-700/60 mb-4">
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Hourly Traffic &amp; Order Volume (Peak Hours)</h4>
             <span class="text-[10px] text-slate-400">Actual 24h Order Distribution</span>
         </div>
 
-        <div class="h-48 flex items-end gap-1.5 sm:gap-3 pt-6">
-            @php $maxCount = max(1, collect($peakHours)->max('count')); @endphp
-            @foreach ($peakHours as $ph)
-                <div class="flex-1 flex flex-col items-center gap-1 group relative">
-                    <!-- Tooltip -->
-                    <div class="absolute -top-7 opacity-0 group-hover:opacity-100 transition text-[9px] font-bold bg-gray-900 text-white px-1.5 py-0.5 rounded pointer-events-none whitespace-nowrap">
-                        {{ $ph['count'] }} orders
+        <div class="overflow-x-auto pb-2">
+            <div class="min-w-[540px] h-48 flex items-end gap-1.5 sm:gap-2.5 pt-6">
+                @php $maxCount = max(1, collect($peakHours)->max('count')); @endphp
+                @foreach ($peakHours as $ph)
+                    <div class="flex-1 flex flex-col items-center gap-1 group relative min-w-0">
+                        <!-- Tooltip -->
+                        <div class="absolute -top-7 opacity-0 group-hover:opacity-100 transition text-[9px] font-bold bg-gray-900 text-white px-1.5 py-0.5 rounded pointer-events-none whitespace-nowrap">
+                            {{ $ph['count'] }} orders
+                        </div>
+                        <div class="w-full rounded-t-lg bg-orange-500/80 hover:bg-orange-600 transition"
+                             style="height: {{ max(4, round(($ph['count'] / $maxCount) * 100)) }}%;"></div>
+                        <span class="text-[9px] text-slate-400 font-mono mt-1">{{ substr($ph['hour'], 0, 5) }}</span>
                     </div>
-                    <div class="w-full rounded-t-lg bg-orange-500/80 hover:bg-orange-600 transition"
-                         style="height: {{ max(4, round(($ph['count'] / $maxCount) * 100)) }}%;"></div>
-                    <span class="text-[9px] text-slate-400 font-mono rotate-45 sm:rotate-0 mt-1">{{ substr($ph['hour'], 0, 5) }}</span>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
         </div>
     </div>
 

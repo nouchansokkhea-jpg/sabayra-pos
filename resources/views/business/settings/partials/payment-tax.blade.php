@@ -456,9 +456,9 @@
             </div>
 
             <!-- 3.5 Bakong KHQR -->
-            <div class="rounded-2xl border border-slate-200 dark:border-gray-700 p-5 space-y-4">
+            <div class="rounded-2xl border border-slate-200 dark:border-gray-700 p-4 sm:p-5 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
                         <img src="{{ asset('images/payments/bakong.png') }}" alt="Bakong KHQR" class="h-9 w-9 rounded-lg object-contain bg-white border border-slate-200 p-1">
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -502,22 +502,22 @@
                 @endif
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Bakong Account ID</label>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">Format: name@bank (e.g. sokpheng@aclb, dara@acleda).</p>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 min-w-0">
                             <input type="text" id="bakong_account_id_input" name="bakong_account_id"
                                    value="{{ old('bakong_account_id', $cfg->bakong_account_id) }}"
                                    placeholder="e.g. sokpheng@aclb"
-                                   class="flex-1 text-sm font-mono rounded-xl border border-slate-300 bg-white text-slate-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2 focus:border-orange-500 focus:ring-orange-500">
+                                   class="flex-1 min-w-0 text-sm font-mono rounded-xl border border-slate-300 bg-white text-slate-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2 focus:border-orange-500 focus:ring-orange-500">
                             <button type="button" @click="submitBakongVerify()"
-                                    class="px-4 py-2 rounded-xl bg-[#0F1E3A] hover:bg-[#192F59] text-white text-xs font-bold transition cursor-pointer shrink-0">
+                                    class="px-3.5 sm:px-4 py-2 rounded-xl bg-[#0F1E3A] hover:bg-[#192F59] text-white text-xs font-bold transition cursor-pointer shrink-0">
                                 Verify
                             </button>
                         </div>
                     </div>
 
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">KHQR Display Merchant Name</label>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">Merchant name shown inside banking apps.</p>
                         <input type="text" id="bakong_merchant_name_input" name="bakong_merchant_name"

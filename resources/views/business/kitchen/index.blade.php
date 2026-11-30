@@ -20,34 +20,34 @@
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     </style>
 </head>
-<body class="h-full text-slate-100 bg-slate-950 font-sans antialiased overflow-hidden select-none"
+<body class="min-h-dvh lg:h-dvh text-slate-100 bg-slate-950 font-sans antialiased flex flex-col overflow-x-clip lg:overflow-hidden select-none"
       x-data="kitchenDisplay()"
       x-init="initKds()">
 
     <!-- Top Master Control Bar -->
-    <header class="h-16 bg-slate-900 border-b border-slate-800 px-4 md:px-6 flex items-center justify-between shrink-0 shadow-lg z-20">
+    <header class="h-16 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 shrink-0 shadow-lg z-20 min-w-0">
         <!-- Left: Brand & Business Name -->
-        <div class="flex items-center space-x-3">
-            <a href="{{ route('business.dashboard') }}" class="flex items-center space-x-2 text-slate-400 hover:text-white transition">
+        <div class="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+            <a href="{{ route('business.dashboard') }}" class="flex items-center space-x-2 text-slate-400 hover:text-white transition shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                 </svg>
             </a>
-            <div class="h-6 w-px bg-slate-800"></div>
-            <div class="flex items-center space-x-2.5">
+            <div class="h-6 w-px bg-slate-800 shrink-0"></div>
+            <div class="flex items-center space-x-2 min-w-0 flex-1">
                 <img src="{{ asset('images/sabayra-icon.png') }}" alt="SABAYRA" class="w-8 h-8 rounded-lg object-contain shrink-0" />
-                <div>
-                    <div class="flex items-center space-x-2">
-                        <span class="text-orange-500 font-black tracking-tight text-lg leading-none">SABAYRA</span>
-                        <span class="bg-red-500/20 text-red-400 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-red-500/30">KDS TERMINAL</span>
+                <div class="min-w-0">
+                    <div class="flex items-center space-x-1.5 sm:space-x-2">
+                        <span class="text-orange-500 font-black tracking-tight text-base sm:text-lg leading-none truncate">SABAYRA</span>
+                        <span class="bg-red-500/20 text-red-400 text-[9px] sm:text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-red-500/30 shrink-0">KDS</span>
                     </div>
-                    <p class="text-xs text-slate-400 font-medium truncate max-w-[200px] md:max-w-xs">{{ $business->name ?? 'Kitchen' }}</p>
+                    <p class="text-[11px] sm:text-xs text-slate-400 font-medium truncate">{{ $business->name ?? 'Kitchen' }}</p>
                 </div>
             </div>
         </div>
 
-        <!-- Center: Status Quick Filters -->
-        <div class="hidden md:flex items-center space-x-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+        <!-- Center: Status Quick Filters (Desktop) -->
+        <div class="hidden lg:flex items-center space-x-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800 shrink-0">
             <button @click="filterType = 'all'"
                     :class="filterType === 'all' ? 'bg-orange-600 text-white font-bold shadow-sm' : 'text-slate-400 hover:text-slate-200'"
                     class="px-3 py-1.5 rounded-lg text-xs transition flex items-center space-x-1.5">
@@ -75,7 +75,7 @@
         </div>
 
         <!-- Right: Time, Sound & Controls -->
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
             <!-- Clock -->
             <div class="hidden lg:flex flex-col text-right">
                 <span class="text-sm font-mono font-bold text-slate-200" x-text="currentTime"></span>
@@ -119,11 +119,39 @@
         </div>
     </header>
 
+    <!-- Mobile & Tablet Order Filter Bar (< 1024px) -->
+    <div class="lg:hidden bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <button @click="filterType = 'all'"
+                :class="filterType === 'all' ? 'bg-orange-600 text-white font-bold shadow-sm' : 'bg-slate-800 text-slate-300'"
+                class="px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <span>All</span>
+            <span class="bg-black/30 text-[10px] px-1.5 py-0.5 rounded-full font-mono" x-text="orders.length"></span>
+        </button>
+        <button @click="filterType = 'dine_in'"
+                :class="filterType === 'dine_in' ? 'bg-indigo-600 text-white font-bold shadow-sm' : 'bg-slate-800 text-slate-300'"
+                class="px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <span>Dine-In</span>
+            <span class="bg-black/30 text-[10px] px-1.5 py-0.5 rounded-full font-mono" x-text="orders.filter(o => o.order_type === 'dine_in').length"></span>
+        </button>
+        <button @click="filterType = 'takeaway'"
+                :class="filterType === 'takeaway' ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-slate-800 text-slate-300'"
+                class="px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <span>Takeaway</span>
+            <span class="bg-black/30 text-[10px] px-1.5 py-0.5 rounded-full font-mono" x-text="orders.filter(o => o.order_type === 'takeaway').length"></span>
+        </button>
+        <button @click="filterType = 'delivery'"
+                :class="filterType === 'delivery' ? 'bg-purple-600 text-white font-bold shadow-sm' : 'bg-slate-800 text-slate-300'"
+                class="px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <span>Delivery</span>
+            <span class="bg-black/30 text-[10px] px-1.5 py-0.5 rounded-full font-mono" x-text="orders.filter(o => o.order_type === 'delivery').length"></span>
+        </button>
+    </div>
+
     <!-- Main Live Ticket Stage -->
-    <main class="h-[calc(100vh-4rem)] p-4 md:p-6 overflow-x-auto overflow-y-hidden">
+    <main class="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto lg:overflow-x-auto lg:overflow-y-hidden min-h-0">
         <!-- Empty State -->
         <div x-show="filteredOrders().length === 0" x-cloak
-             class="h-full flex flex-col items-center justify-center text-center p-8">
+             class="h-full flex flex-col items-center justify-center text-center p-6 sm:p-8">
             <div class="w-20 h-20 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 mb-4 shadow-xl">
                 <svg class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -133,11 +161,11 @@
             <p class="text-slate-400 text-sm mt-1 max-w-sm">No pending or cooking tickets at this moment. New incoming orders will appear here automatically with sound alert.</p>
         </div>
 
-        <!-- Orders Grid / Carousel Columns -->
+        <!-- Orders Grid (Stacked on Mobile/Tablet, Horizontal Stage on Desktop) -->
         <div x-show="filteredOrders().length > 0"
-             class="flex space-x-4 h-full pb-2">
+             class="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-nowrap gap-4 lg:h-full lg:pb-2">
             <template x-for="order in filteredOrders()" :key="order.id">
-                <div class="w-80 sm:w-96 shrink-0 h-full flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-all duration-300"
+                <div class="w-full lg:w-80 xl:w-96 shrink-0 lg:h-full flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-all duration-300"
                      :class="{
                         'bg-slate-900 border-amber-500/50 shadow-amber-500/10': order.status === 'confirmed',
                         'bg-slate-900 border-blue-500/50 shadow-blue-500/10': order.status === 'preparing',

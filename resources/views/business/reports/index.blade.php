@@ -23,9 +23,9 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6">
-        <!-- Period Filter Filter Tabs -->
-        <div class="flex items-center gap-2 bg-white dark:bg-gray-800 p-2 rounded-2xl border border-slate-200/80 dark:border-gray-700 w-fit shadow-sm">
+    <div class="space-y-6 min-w-0">
+        <!-- Period Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white dark:bg-gray-800 p-2 rounded-2xl border border-slate-200/80 dark:border-gray-700 w-full sm:w-fit shadow-sm">
             @php
                 $periods = [
                     'today' => __('Today'),
@@ -136,9 +136,9 @@
         </div>
 
         <!-- 14-Day Sales Trend Chart -->
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-6">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-4 sm:p-6 min-w-0">
             <h3 class="font-bold text-base text-slate-900 dark:text-white mb-4">{{ __('14-Day Daily Revenue Trend (USD $)') }}</h3>
-            <div class="h-64">
+            <div class="relative w-full max-w-full h-56 sm:h-64 overflow-hidden">
                 <canvas id="salesTrendChart"></canvas>
             </div>
         </div>
@@ -146,7 +146,7 @@
         <!-- Breakdowns Grid (Payment Methods & Channels & Top Selling) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Payment Methods & Channels Breakdown -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-6 space-y-6">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-gray-700 p-4 sm:p-6 space-y-6 min-w-0">
                 <div>
                     <h3 class="font-bold text-base text-slate-900 dark:text-white pb-3 border-b border-slate-100 dark:border-gray-700 flex items-center justify-between">
                         <span>{{ __('Revenue by Payment Method') }}</span>
@@ -291,7 +291,17 @@
                             y: {
                                 beginAtZero: true,
                                 ticks: {
-                                    callback: (val) => '$' + val
+                                    maxTicksLimit: 6,
+                                    callback: (val) => '$' + val,
+                                    font: { size: window.innerWidth < 640 ? 10 : 11 }
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    autoSkip: true,
+                                    maxTicksLimit: window.innerWidth < 640 ? 5 : 10,
+                                    maxRotation: 0,
+                                    font: { size: window.innerWidth < 640 ? 10 : 11 }
                                 }
                             }
                         }

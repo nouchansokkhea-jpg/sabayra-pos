@@ -258,7 +258,7 @@
             </h3>
 
             <div class="space-y-4 py-4">
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <x-input-label for="name_en" :value="__('Name (English) *')" />
                         <x-text-input id="name_en" name="name_en" type="text" class="mt-1 block w-full" placeholder="e.g. Jasmine Rice" required />
@@ -269,7 +269,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <x-input-label for="sku" :value="__('SKU / Code')" />
                         <x-text-input id="sku" name="sku" type="text" class="mt-1 block w-full font-mono" placeholder="e.g. RAW-RIC-01" />
@@ -288,7 +288,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <x-input-label for="current_stock" :value="__('Opening Stock *')" />
                         <x-text-input id="current_stock" name="current_stock" type="number" step="0.001" min="0" value="10" class="mt-1 block w-full font-mono" required />

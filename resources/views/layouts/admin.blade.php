@@ -14,44 +14,61 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full font-sans antialiased text-gray-800 dark:text-gray-100" x-data="{ sidebarOpen: false }">
-    <div class="min-h-full">
-        <!-- Off-canvas menu for mobile -->
-        <div x-show="sidebarOpen" class="relative z-50 lg:hidden" role="dialog" aria-modal="true" style="display: none;">
+<body class="h-full font-sans antialiased text-gray-800 dark:text-gray-100 overflow-x-clip"
+      x-data="{
+          sidebarOpen: false,
+          sidebarCollapsed: localStorage.getItem('sabayra_admin_sidebar_collapsed') === 'true',
+          toggleDesktopSidebar() {
+              this.sidebarCollapsed = !this.sidebarCollapsed;
+              localStorage.setItem('sabayra_admin_sidebar_collapsed', this.sidebarCollapsed ? 'true' : 'false');
+          }
+      }"
+      x-effect="document.body.classList.toggle('overflow-hidden', sidebarOpen)"
+      @keydown.window.escape="sidebarOpen = false">
+    <div class="min-h-full min-w-0 max-w-full">
+        <!-- Off-canvas menu for mobile / tablet / collapsed desktop -->
+        <div x-show="sidebarOpen"
+             class="relative z-50"
+             :class="sidebarCollapsed ? '' : 'lg:hidden'"
+             role="dialog"
+             aria-modal="true"
+             style="display: none;">
             <div x-show="sidebarOpen"
+                 @click="sidebarOpen = false"
                  x-transition:enter="transition-opacity ease-linear duration-300"
                  x-transition:enter-start="opacity-0"
                  x-transition:enter-end="opacity-100"
                  x-transition:leave="transition-opacity ease-linear duration-300"
                  x-transition:leave-start="opacity-100"
                  x-transition:leave-end="opacity-0"
-                 class="fixed inset-0 bg-gray-900/80"></div>
+                 class="fixed inset-0 bg-gray-900/80 backdrop-blur-xs"></div>
 
-            <div class="fixed inset-0 flex">
+            <div class="fixed inset-0 flex pointer-events-none">
                 <div x-show="sidebarOpen"
+                     @click.outside="sidebarOpen = false"
                      x-transition:enter="transition ease-in-out duration-300 transform"
                      x-transition:enter-start="-translate-x-full"
                      x-transition:enter-end="translate-x-0"
                      x-transition:leave="transition ease-in-out duration-300 transform"
                      x-transition:leave-start="translate-x-0"
                      x-transition:leave-end="-translate-x-full"
-                     class="relative mr-16 flex w-full max-w-xs flex-1">
-                    <div class="flex flex-col px-6 pb-4 overflow-y-auto bg-gray-900 ring-1 ring-white/10 w-full">
-                        <div class="flex items-center h-16 shrink-0 justify-between">
-                            <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-2.5">
+                     class="relative mr-12 sm:mr-16 flex w-full max-w-xs flex-1 pointer-events-auto">
+                    <div class="flex flex-col px-5 sm:px-6 pb-4 overflow-y-auto bg-gray-900 ring-1 ring-white/10 w-full">
+                        <div class="flex items-center h-16 shrink-0 justify-between border-b border-gray-800/80">
+                            <a href="{{ route('admin.dashboard') }}" @click="sidebarOpen = false" class="flex items-center space-x-2.5 min-w-0">
                                 <img src="{{ asset('images/sabayra-icon.png') }}" alt="SABAYRA" class="w-8 h-8 rounded-lg object-contain shrink-0" />
-                                <div>
+                                <div class="min-w-0">
                                     <span class="text-orange-500 text-xl font-black tracking-tight leading-none block">SABAYRA</span>
                                     <span class="text-[9px] text-purple-400 font-mono font-bold">SUPER ADMIN</span>
                                 </div>
                             </a>
-                            <button @click="sidebarOpen = false" class="text-gray-400 hover:text-white">
+                            <button type="button" @click="sidebarOpen = false" aria-label="Close navigation" class="p-2 -mr-1 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800 transition">
                                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
                         </div>
-                        <nav class="flex flex-col flex-1 mt-4">
+                        <nav @click="if ($event.target.closest('a')) sidebarOpen = false" class="flex flex-col flex-1 mt-4">
                             @include('layouts.admin-nav-links')
                         </nav>
                     </div>
@@ -59,17 +76,24 @@
             </div>
         </div>
 
-        <!-- Static sidebar for desktop -->
-        <div class="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-64 lg:flex-col">
+        <!-- Static collapsible sidebar for desktop -->
+        <div class="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-64 lg:flex-col transition-transform duration-200"
+             :class="sidebarCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0'">
             <div class="flex flex-col px-6 pb-4 overflow-y-auto bg-gray-900 border-r border-gray-800 grow">
-                <div class="flex items-center h-16 shrink-0 border-b border-gray-800/80">
-                    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-2.5">
+                <div class="flex items-center h-16 shrink-0 justify-between border-b border-gray-800/80">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-2.5 min-w-0">
                         <img src="{{ asset('images/sabayra-icon.png') }}" alt="SABAYRA" class="w-8 h-8 rounded-lg object-contain shrink-0" />
-                        <div>
+                        <div class="min-w-0">
                             <span class="text-orange-500 text-xl font-black tracking-tight leading-none block">SABAYRA</span>
                             <span class="text-[9px] text-purple-400 font-mono font-bold">SUPER ADMIN</span>
                         </div>
                     </a>
+                    <button type="button" @click="toggleDesktopSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-gray-800 transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                        </svg>
+                    </button>
                 </div>
                 <nav class="flex flex-col flex-1 mt-4">
                     @include('layouts.admin-nav-links')
@@ -78,32 +102,38 @@
         </div>
 
         <!-- Main Content Area -->
-        <div class="lg:pl-64 flex flex-col flex-1 min-h-screen">
+        <div class="lg:pl-64 flex flex-col flex-1 min-h-screen min-w-0 max-w-full"
+             :class="sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-64'">
             <!-- Top Navigation Bar -->
-            <header class="sticky top-0 z-30 flex items-center justify-between h-16 px-4 bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700 sm:px-6 lg:px-8 shadow-xs">
-                <div class="flex items-center space-x-4">
-                    <button @click="sidebarOpen = true" class="text-gray-500 hover:text-gray-700 lg:hidden dark:text-gray-400 dark:hover:text-white">
+            <header class="sticky top-0 z-30 flex items-center justify-between gap-2 h-16 px-3 bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700 sm:px-6 lg:px-8 shadow-xs min-w-0">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <button type="button"
+                            @click="if (window.innerWidth >= 1024 && sidebarCollapsed) { toggleDesktopSidebar(); } else { sidebarOpen = true; }"
+                            aria-label="Open navigation menu"
+                            :class="sidebarCollapsed ? '' : 'lg:hidden'"
+                            class="p-1.5 -ml-1 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700/60 shrink-0 transition">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <h1 class="text-lg font-black text-slate-900 dark:text-white tracking-tight truncate">
+                    <h1 class="text-sm sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate min-w-0">
                         {{ $heading ?? 'Super Admin Overview' }}
                     </h1>
                 </div>
 
                 <!-- Right Topbar Items -->
-                <div class="flex items-center space-x-3 sm:space-x-4">
+                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                     <!-- Language Selector -->
-                    <div class="flex items-center text-xs font-bold border border-slate-300 rounded-xl dark:border-slate-700 overflow-hidden shadow-2xs">
-                        <a href="{{ route('locale.switch', 'en') }}" class="px-2.5 py-1.5 transition {{ app()->getLocale() === 'en' ? 'bg-orange-600 text-white font-bold' : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700' }}">EN</a>
-                        <a href="{{ route('locale.switch', 'km') }}" class="px-2.5 py-1.5 transition {{ app()->getLocale() === 'km' ? 'bg-orange-600 text-white font-bold' : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700 font-khmer' }}">ខ្មែរ</a>
+                    <div class="flex items-center text-[11px] sm:text-xs font-bold border border-slate-300 rounded-xl dark:border-slate-700 overflow-hidden shadow-2xs shrink-0">
+                        <a href="{{ route('locale.switch', 'en') }}" class="px-2 sm:px-2.5 py-1.5 transition {{ app()->getLocale() === 'en' ? 'bg-orange-600 text-white font-bold' : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700' }}">EN</a>
+                        <a href="{{ route('locale.switch', 'km') }}" class="px-2 sm:px-2.5 py-1.5 transition {{ app()->getLocale() === 'km' ? 'bg-orange-600 text-white font-bold' : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700 font-khmer' }}">ខ្មែរ</a>
                     </div>
 
                     <!-- Jump to Business App Workspace -->
-                    <a href="{{ Route::has('business.dashboard') ? route('business.dashboard') : url('/app') }}" class="inline-flex items-center px-3.5 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl dark:bg-gray-700 dark:border-gray-600 dark:text-slate-100 dark:hover:bg-gray-600 transition shadow-2xs">
-                        <span>🏪 Merchant View</span>
-                        <svg class="w-3.5 h-3.5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ Route::has('business.dashboard') ? route('business.dashboard') : url('/app') }}" class="inline-flex items-center px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl dark:bg-gray-700 dark:border-gray-600 dark:text-slate-100 dark:hover:bg-gray-600 transition shadow-2xs shrink-0">
+                        <span class="hidden sm:inline">🏪 Merchant View</span>
+                        <span class="sm:hidden">🏪 App</span>
+                        <svg class="w-3.5 h-3.5 ml-1 hidden sm:inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
                     </a>
@@ -155,7 +185,7 @@
             </div>
 
             <!-- Page Content Body -->
-            <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+            <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6">
                 {{ $slot }}
             </main>
         </div>

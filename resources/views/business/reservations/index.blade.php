@@ -21,9 +21,9 @@
     </div>
 
     <!-- Date Filter -->
-    <div class="p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs flex items-center gap-3 text-xs">
+    <div class="p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-wrap items-center gap-3 text-xs">
         <span class="font-bold text-slate-500">Filter Date:</span>
-        <form method="GET" class="flex items-center gap-2">
+        <form method="GET" class="flex flex-wrap items-center gap-2">
             <input type="date" name="date" value="{{ $date }}" class="rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-900 dark:text-white" />
             <button type="submit" class="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-800 dark:text-gray-200 rounded-xl font-bold">
                 Apply
@@ -33,7 +33,8 @@
 
     <!-- Reservations Table -->
     <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs overflow-hidden">
-        <table class="w-full text-left text-xs">
+        <div class="overflow-x-auto">
+            <table class="min-w-[700px] w-full text-left text-xs">
             <thead class="bg-slate-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700/60 text-slate-500 uppercase tracking-wider text-[10px]">
                 <tr>
                     <th class="p-4">Time</th>
@@ -120,11 +121,12 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     <!-- Add Reservation Modal -->
-    <div x-show="addModal" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/80 p-4" style="display: none;">
-        <div @click.away="addModal = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-md w-full p-6 border border-gray-700 shadow-2xl">
+    <div x-show="addModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-gray-900/80 p-3 sm:p-4" style="display: none;">
+        <div @click.away="addModal = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 border border-gray-700 shadow-2xl">
             <h3 class="text-base font-black text-gray-900 dark:text-white">Book New Reservation</h3>
 
             <form method="POST" action="{{ route('business.reservations.store') }}" class="mt-4 space-y-3 text-xs">
@@ -137,7 +139,7 @@
                     <label class="block font-bold text-slate-500 mb-1">Phone Number</label>
                     <input type="text" name="customer_phone" required placeholder="012 345 678" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-500 mb-1">Date</label>
                         <input type="date" name="reservation_date" value="{{ $date }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
@@ -148,7 +150,7 @@
                     </div>
                 </div>
                 @if ($isServiceMode ?? false)
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block font-bold text-slate-500 mb-1">Service *</label>
                             <select name="service_product_id" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white">
@@ -168,7 +170,7 @@
                         </div>
                     </div>
                 @else
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block font-bold text-slate-500 mb-1">Party Size</label>
                             <input type="number" name="party_size" value="2" min="1" max="100" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white font-bold" />

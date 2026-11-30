@@ -15,8 +15,8 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100 dark:bg-gray-900">
+    <body class="font-sans antialiased overflow-x-clip">
+        <div class="min-h-dvh bg-gray-100 dark:bg-gray-900 min-w-0 max-w-full">
             @include('layouts.navigation')
 
             <!-- Page Heading -->

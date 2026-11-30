@@ -53,8 +53,8 @@
     </div>
 
     <!-- Add Modal -->
-    <div x-show="addHappy" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/80 p-4" style="display: none;">
-        <div @click.away="addHappy = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-sm w-full p-6 border border-gray-700 shadow-2xl">
+    <div x-show="addHappy" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-gray-900/80 p-3 sm:p-4" style="display: none;">
+        <div @click.away="addHappy = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 border border-gray-700 shadow-2xl">
             <h3 class="text-base font-black text-gray-900 dark:text-white">New Happy Hour Window</h3>
 
             <form method="POST" action="{{ route('business.happy-hours.store') }}" class="mt-4 space-y-3 text-xs">
@@ -67,7 +67,7 @@
                     <label class="block font-bold text-slate-500 mb-1">Discount Percent (%)</label>
                     <input type="number" step="1" name="discount_percent" value="20" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white font-mono font-bold" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-500 mb-1">Start Time</label>
                         <input type="time" name="start_time" value="16:00" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
@@ -79,7 +79,7 @@
                 </div>
                 <div>
                     <label class="block font-bold text-slate-500 mb-1">Days of Week</label>
-                    <div class="grid grid-cols-4 gap-1 text-[11px]">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                         @foreach (['mon' => 'Mon', 'tue' => 'Tue', 'wed' => 'Wed', 'thu' => 'Thu', 'fri' => 'Fri', 'sat' => 'Sat', 'sun' => 'Sun'] as $key => $lbl)
                             <label class="flex items-center space-x-1">
                                 <input type="checkbox" name="days_of_week[]" value="{{ $key }}" checked class="rounded text-orange-600" />

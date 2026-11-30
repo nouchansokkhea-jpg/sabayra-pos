@@ -17,23 +17,23 @@
         </div>
 
         <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 space-y-3 text-xs">
-            <div class="flex justify-between">
-                <span class="text-gray-500 dark:text-gray-400">Service</span>
-                <span class="font-bold text-gray-900 dark:text-white">{{ $reservation->serviceProduct?->name_en ?? 'Scheduled Visit' }}</span>
+            <div class="flex justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400 shrink-0">Service</span>
+                <span class="font-bold text-gray-900 dark:text-white text-right break-words">{{ $reservation->serviceProduct?->name_en ?? 'Scheduled Visit' }}</span>
             </div>
-            <div class="flex justify-between">
-                <span class="text-gray-500 dark:text-gray-400">Date &amp; Time</span>
-                <span class="font-mono font-bold text-gray-900 dark:text-white">{{ $reservation->reservation_date?->format('Y-m-d') }} · {{ $reservation->reservation_time }}{{ $reservation->end_time ? ' - ' . $reservation->end_time : '' }}</span>
+            <div class="flex justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400 shrink-0">Date &amp; Time</span>
+                <span class="font-mono font-bold text-gray-900 dark:text-white text-right">{{ $reservation->reservation_date?->format('Y-m-d') }} · {{ $reservation->reservation_time }}{{ $reservation->end_time ? ' - ' . $reservation->end_time : '' }}</span>
             </div>
             @if ($reservation->staffMember?->user)
-                <div class="flex justify-between">
-                    <span class="text-gray-500 dark:text-gray-400">Specialist</span>
-                    <span class="font-bold text-gray-900 dark:text-white">{{ $reservation->staffMember->user->name }}</span>
+                <div class="flex justify-between gap-3">
+                    <span class="text-gray-500 dark:text-gray-400 shrink-0">Specialist</span>
+                    <span class="font-bold text-gray-900 dark:text-white text-right break-words">{{ $reservation->staffMember->user->name }}</span>
                 </div>
             @endif
-            <div class="flex justify-between">
-                <span class="text-gray-500 dark:text-gray-400">Customer</span>
-                <span class="font-bold text-gray-900 dark:text-white">{{ $reservation->customer_name }} ({{ $reservation->customer_phone }})</span>
+            <div class="flex justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400 shrink-0">Customer</span>
+                <span class="font-bold text-gray-900 dark:text-white text-right break-words">{{ $reservation->customer_name }} ({{ $reservation->customer_phone }})</span>
             </div>
             @if ($reservation->price_usd)
                 <div class="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-700">

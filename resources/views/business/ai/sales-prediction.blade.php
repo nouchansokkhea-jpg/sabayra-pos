@@ -95,10 +95,10 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Chart -->
-            <div class="lg:col-span-8 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs dark:bg-gray-800 dark:border-gray-700/60 space-y-3">
+            <div class="lg:col-span-8 min-w-0 rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-xs dark:bg-gray-800 dark:border-gray-700/60 space-y-3">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Observed Daily Revenue History (USD)</h3>
                 @if($chartLabels !== [])
-                    <div class="h-64">
+                    <div class="relative w-full max-w-full h-56 sm:h-64 overflow-hidden">
                         <canvas id="sabayraSalesHistoryChart"></canvas>
                     </div>
                 @else
@@ -109,7 +109,7 @@
             </div>
 
             <!-- Seasonality & Top Categories -->
-            <div class="lg:col-span-4 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs dark:bg-gray-800 dark:border-gray-700/60 space-y-4">
+            <div class="lg:col-span-4 min-w-0 rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 shadow-xs dark:bg-gray-800 dark:border-gray-700/60 space-y-4">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Category Revenue Leaders</h3>
                 @forelse((array) ($payload['top_categories'] ?? []) as $cat)
                     <div class="flex items-center justify-between text-xs py-1.5 border-b last:border-b-0 border-slate-100 dark:border-gray-700/60">
@@ -200,7 +200,22 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            y: { beginAtZero: true },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    maxTicksLimit: 6,
+                                    callback: (val) => '$' + val,
+                                    font: { size: window.innerWidth < 640 ? 10 : 11 },
+                                },
+                            },
+                            x: {
+                                ticks: {
+                                    autoSkip: true,
+                                    maxTicksLimit: window.innerWidth < 640 ? 5 : 10,
+                                    maxRotation: 0,
+                                    font: { size: window.innerWidth < 640 ? 10 : 11 },
+                                },
+                            },
                         },
                     },
                 });
