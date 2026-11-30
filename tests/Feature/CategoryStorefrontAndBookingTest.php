@@ -207,4 +207,67 @@ class CategoryStorefrontAndBookingTest extends TestCase
             ->assertOk()
             ->assertDontSee('Dine-In Table QR Codes');
     }
+
+    public function test_qr_studio_settings_update_supports_put_post_and_get_redirect_without_405(): void
+    {
+        [$owner, $cafe] = $this->createPublicBiz('cafe', 'sabay-cafe-qr', 'Sabay Cafe QR');
+
+        // Rendered QR studio form includes spoofed PUT method
+        $this->actingAs($owner)
+            ->withSession(['active_business_id' => $cafe->id])
+            ->get(route('business.qr.index'))
+            ->assertOk()
+            ->assertSee('name="_method" value="PUT"', false);
+
+        // Visiting GET /app/qr-codes/settings directly redirects instead of returning 405
+        $this->actingAs($owner)
+            ->withSession(['active_business_id' => $cafe->id])
+            ->get('/app/qr-codes/settings')
+            ->assertRedirect(route('business.qr.index'));
+
+        // PUT saves QR styling and redirects cleanly back to QR Studio
+        $this->actingAs($owner)
+            ->withSession(['active_business_id' => $cafe->id])
+            ->put(route('business.qr.update-settings'), [
+                'color' => '#0F172A',
+                'background' => '#FFFFFF',
+                'frame' => 'standee',
+                'show_logo' => '1',
+            ])
+            ->assertRedirect(route('business.qr.index'))
+            ->assertSessionHas('status');
+
+        $cafe->refresh();
+        $this->assertSame('#0f172a', $cafe->theme_settings['qr']['color'] ?? null);
+        $this->assertSame('standee', $cafe->theme_settings['qr']['frame'] ?? null);
+        $this->assertTrue((bool) ($cafe->theme_settings['qr']['show_logo'] ?? false));
+
+        // Direct POST (e.g., stale cached form) also succeeds without 405
+        $this->actingAs($owner)
+            ->withSession(['active_business_id' => $cafe->id])
+            ->post('/app/qr-codes/settings', [
+                'color' => '#f97316',
+                'background' => '#fef3c7',
+                'frame' => 'badge',
+            ])
+            ->assertRedirect(route('business.qr.index'))
+            ->assertSessionHas('status');
+
+        $cafe->refresh();
+        $this->assertSame('#f97316', $cafe->theme_settings['qr']['color'] ?? null);
+        $this->assertSame('badge', $cafe->theme_settings['qr']['frame'] ?? null);
+        $this->assertFalse((bool) ($cafe->theme_settings['qr']['show_logo'] ?? true));
+
+        // Invalid hex color fails validation cleanly instead of server error
+        $this->actingAs($owner)
+            ->withSession(['active_business_id' => $cafe->id])
+            ->from(route('business.qr.index'))
+            ->put(route('business.qr.update-settings'), [
+                'color' => 'invalid-color',
+                'background' => '#ffffff',
+                'frame' => 'minimal',
+            ])
+            ->assertRedirect(route('business.qr.index'))
+            ->assertSessionHasErrors('color');
+    }
 }

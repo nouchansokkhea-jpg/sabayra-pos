@@ -236,7 +236,8 @@ Route::prefix('ai')->name('ai.')->group(function (): void {
 // ==========================================
 Route::get('/qr-codes', [QrStudioController::class, 'index'])->name('qr.index');
 Route::get('/qr-studio', [QrStudioController::class, 'index'])->name('qr-studio.index');
-Route::put('/qr-codes/settings', [QrStudioController::class, 'updateSettings'])->name('qr.update-settings');
+Route::get('/qr-codes/settings', [QrStudioController::class, 'redirectToStudio'])->name('qr.settings');
+Route::match(['put', 'patch', 'post'], '/qr-codes/settings', [QrStudioController::class, 'updateSettings'])->name('qr.update-settings');
 
 Route::get('/ar-cards', [ArAssistantController::class, 'arCards'])->name('ar.cards');
 Route::get('/3d-models', [ArAssistantController::class, 'scanAssistant'])->name('ar.scan-assistant');

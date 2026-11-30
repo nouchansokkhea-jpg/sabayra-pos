@@ -25,6 +25,22 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-300 text-sm">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @php
+            $qrColorHex = preg_replace('/[^0-9A-Fa-f]/', '', ltrim((string) ($qrSettings['color'] ?? '#0f172a'), '#')) ?: '0f172a';
+            $qrBgHex = preg_replace('/[^0-9A-Fa-f]/', '', ltrim((string) ($qrSettings['background'] ?? '#ffffff'), '#')) ?: 'ffffff';
+            $qrFrame = $qrSettings['frame'] ?? 'minimal';
+        @endphp
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Left: Customizer & Settings -->
             <div class="lg:col-span-1 space-y-6">
@@ -33,30 +49,37 @@
                         <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
                         {{ __('Design & Branding') }}
                     </h3>
-                    <form method="POST" action="{{ route('business.qr.update-settings') }}" class="space-y-4">
+                    <form method="POST"
+                          action="{{ route('business.qr.update-settings') }}"
+                          x-data="{
+                              color: '{{ old('color', $qrSettings['color'] ?? '#f97316') }}',
+                              background: '{{ old('background', $qrSettings['background'] ?? '#ffffff') }}'
+                          }"
+                          class="space-y-4">
                         @csrf
+                        @method('PUT')
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200 mb-1">{{ __('QR Primary Color') }}</label>
                             <div class="flex items-center gap-3">
-                                <input type="color" name="color" value="{{ $qrSettings['color'] ?? '#f97316' }}" class="h-10 w-14 rounded-lg border border-zinc-300 dark:border-zinc-600 cursor-pointer">
-                                <input type="text" name="color_hex" value="{{ $qrSettings['color'] ?? '#f97316' }}" readonly class="w-full text-xs font-mono rounded-lg border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+                                <input type="color" name="color" x-model="color" value="{{ old('color', $qrSettings['color'] ?? '#f97316') }}" class="h-10 w-14 rounded-lg border border-zinc-300 dark:border-zinc-600 cursor-pointer">
+                                <input type="text" name="color_hex" x-model="color" value="{{ old('color', $qrSettings['color'] ?? '#f97316') }}" readonly class="w-full text-xs font-mono rounded-lg border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200 mb-1">{{ __('Background Color') }}</label>
                             <div class="flex items-center gap-3">
-                                <input type="color" name="background" value="{{ $qrSettings['background'] ?? '#ffffff' }}" class="h-10 w-14 rounded-lg border border-zinc-300 dark:border-zinc-600 cursor-pointer">
-                                <input type="text" name="bg_hex" value="{{ $qrSettings['background'] ?? '#ffffff' }}" readonly class="w-full text-xs font-mono rounded-lg border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+                                <input type="color" name="background" x-model="background" value="{{ old('background', $qrSettings['background'] ?? '#ffffff') }}" class="h-10 w-14 rounded-lg border border-zinc-300 dark:border-zinc-600 cursor-pointer">
+                                <input type="text" name="bg_hex" x-model="background" value="{{ old('background', $qrSettings['background'] ?? '#ffffff') }}" readonly class="w-full text-xs font-mono rounded-lg border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200 mb-1">{{ __('Frame Layout') }}</label>
                             <select name="frame" class="w-full text-sm rounded-xl border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200">
-                                <option value="minimal" {{ ($qrSettings['frame'] ?? '') === 'minimal' ? 'selected' : '' }}>{{ __('Minimal (Just QR)') }}</option>
-                                <option value="badge" {{ ($qrSettings['frame'] ?? '') === 'badge' ? 'selected' : '' }}>{{ __('Scan Me Badge') }}</option>
-                                <option value="standee" {{ ($qrSettings['frame'] ?? '') === 'standee' ? 'selected' : '' }}>{{ __('Acrylic Table Standee') }}</option>
+                                <option value="minimal" {{ old('frame', $qrFrame) === 'minimal' ? 'selected' : '' }}>{{ __('Minimal (Just QR)') }}</option>
+                                <option value="badge" {{ old('frame', $qrFrame) === 'badge' ? 'selected' : '' }}>{{ __('Scan Me Badge') }}</option>
+                                <option value="standee" {{ old('frame', $qrFrame) === 'standee' ? 'selected' : '' }}>{{ __('Acrylic Table Standee') }}</option>
                             </select>
                         </div>
 
@@ -102,9 +125,11 @@
                 <!-- Main Storefront QR Card -->
                 <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 rounded-2xl p-6 shadow-sm">
                     <div class="flex flex-col sm:flex-row items-center gap-6">
-                        <div class="p-4 bg-white rounded-2xl border-2 border-dashed border-orange-200 dark:border-zinc-700 shadow-inner flex flex-col items-center">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode($publicMenuUrl) }}&color=000000" alt="Main Storefront QR" class="w-44 h-44 rounded-lg">
-                            <span class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200 uppercase tracking-wider mt-2">{{ $storefrontConfig['title_en'] ?? 'Storefront' }} QR</span>
+                        <div class="p-4 rounded-2xl border-2 {{ $qrFrame === 'standee' ? 'border-solid border-orange-500 shadow-md' : ($qrFrame === 'badge' ? 'border-solid border-slate-800 shadow-sm' : 'border-dashed border-orange-200 dark:border-zinc-700 shadow-inner') }} bg-white flex flex-col items-center">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode($publicMenuUrl) }}&color={{ $qrColorHex }}&bgcolor={{ $qrBgHex }}" alt="Main Storefront QR" class="w-44 h-44 rounded-lg">
+                            <span class="text-[11px] font-bold text-zinc-700 uppercase tracking-wider mt-2">
+                                {{ $qrFrame === 'badge' ? __('SCAN ME') : ($storefrontConfig['title_en'] ?? 'Storefront') . ' QR' }}
+                            </span>
                         </div>
                         <div class="flex-1 space-y-3 text-center sm:text-left">
                             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300">
@@ -118,7 +143,7 @@
                                 {{ $publicMenuUrl }}
                             </div>
                             <div class="flex flex-wrap items-center gap-2 pt-1">
-                                <a href="https://api.qrserver.com/v1/create-qr-code/?size=800x800&data={{ urlencode($publicMenuUrl) }}" download="{{ $business->slug }}-qr.png" target="_blank" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-medium rounded-xl text-xs hover:opacity-90 transition">
+                                <a href="https://api.qrserver.com/v1/create-qr-code/?size=800x800&data={{ urlencode($publicMenuUrl) }}&color={{ $qrColorHex }}&bgcolor={{ $qrBgHex }}" download="{{ $business->slug }}-qr.png" target="_blank" class="px-4 py-2 bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-medium rounded-xl text-xs hover:opacity-90 transition">
                                     {{ __('Download High-Res PNG') }}
                                 </a>
                                 <button onclick="window.print()" class="px-4 py-2 border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-xl text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-700 transition">
@@ -157,11 +182,11 @@
                                 @endphp
                                 <div class="p-3 bg-zinc-50 dark:bg-zinc-900/60 rounded-xl border border-zinc-200 dark:border-zinc-700 text-center flex flex-col items-center">
                                     <div class="w-24 h-24 bg-white p-1 rounded-lg border border-zinc-200 dark:border-zinc-700 mb-2">
-                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($tableUrl) }}" alt="Table {{ $table->table_number }}" class="w-full h-full">
+                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($tableUrl) }}&color={{ $qrColorHex }}&bgcolor={{ $qrBgHex }}" alt="Table {{ $table->table_number }}" class="w-full h-full">
                                     </div>
                                     <span class="text-xs font-bold text-zinc-900 dark:text-zinc-100">Table {{ $table->table_number }}</span>
                                     <span class="text-[10px] text-zinc-400">{{ $table->capacity }} {{ __('Seats') }}</span>
-                                    <a href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data={{ urlencode($tableUrl) }}" download="Table-{{ $table->table_number }}-QR.png" target="_blank" class="mt-2 text-[11px] text-orange-600 dark:text-orange-400 font-semibold hover:underline">
+                                    <a href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data={{ urlencode($tableUrl) }}&color={{ $qrColorHex }}&bgcolor={{ $qrBgHex }}" download="Table-{{ $table->table_number }}-QR.png" target="_blank" class="mt-2 text-[11px] text-orange-600 dark:text-orange-400 font-semibold hover:underline">
                                         {{ __('Download') }}
                                     </a>
                                 </div>

@@ -51,6 +51,14 @@ class QrStudioController extends Controller
     }
 
     /**
+     * Redirect direct GET visits to /app/qr-codes/settings back to QR Code Studio.
+     */
+    public function redirectToStudio(): RedirectResponse
+    {
+        return redirect()->route('business.qr.index');
+    }
+
+    /**
      * Save QR Code customization styles.
      */
     public function updateSettings(Request $request): RedirectResponse
@@ -58,22 +66,24 @@ class QrStudioController extends Controller
         $business = TenantContext::get();
 
         $validated = $request->validate([
-            'color' => 'required|string|max:20',
-            'background' => 'required|string|max:20',
-            'frame' => 'required|in:minimal,badge,standee',
-            'show_logo' => 'nullable|boolean',
+            'color' => ['required', 'string', 'max:20', 'regex:/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/'],
+            'background' => ['required', 'string', 'max:20', 'regex:/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/'],
+            'frame' => ['required', 'in:minimal,badge,standee'],
+            'show_logo' => ['nullable', 'boolean'],
         ]);
 
         $settings = $business->theme_settings ?? [];
         $settings['qr'] = [
-            'color' => $validated['color'],
-            'background' => $validated['background'],
+            'color' => strtolower($validated['color']),
+            'background' => strtolower($validated['background']),
             'frame' => $validated['frame'],
             'show_logo' => $request->boolean('show_logo'),
         ];
 
         $business->update(['theme_settings' => $settings]);
 
-        return back()->with('status', 'QR code branding settings saved successfully!');
+        return redirect()
+            ->route('business.qr.index')
+            ->with('status', 'QR code branding settings saved successfully!');
     }
 }
