@@ -119,7 +119,7 @@ class SabayraAiInsightsAndSecurityTest extends TestCase
         $this->actingAs($ownerB)
             ->withSession(['active_business_id' => $businessB->id])
             ->patch(route('business.ai.insights.status', $insight), ['status' => 'applied'])
-            ->assertForbidden();
+            ->assertNotFound();
 
         // Owner A marks insight applied
         TenantContext::clear();

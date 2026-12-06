@@ -128,8 +128,9 @@
         </div>
 
         <div class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700">
-            <button type="button" onclick="if(confirm('Delete this plan?')) document.getElementById('delete-plan-form').submit();"
-                    class="text-xs font-semibold text-red-600 hover:text-red-700">
+            <button type="button"
+                    onclick="if (confirm(@js('Delete this subscription plan? Existing subscriptions will need a valid plan reference.'))) { document.getElementById('delete-plan-form').submit(); }"
+                    class="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400">
                 Delete Plan
             </button>
 

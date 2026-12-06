@@ -103,7 +103,9 @@ class SettingController extends Controller
 
         $activeSection = $requestedSection ?? ($canManageBusinessSettings ? 'general' : 'security');
 
-        $storedSettings = $business ? BusinessSetting::getAllForBusiness($business->id) : [];
+        $storedSettings = ($business && $canManageBusinessSettings)
+            ? BusinessSetting::getAllForBusiness($business->id)
+            : [];
 
         $activityFilter = (string) $request->query('activity_filter', 'all');
         if (! in_array($activityFilter, ['all', 'logins', 'failed', '2fa', 'account'], true)) {
@@ -282,7 +284,7 @@ class SettingController extends Controller
             'businessBranches' => $businessBranches,
             'emailConfigured' => ! in_array($mailMailer, ['log', 'array', 'null', ''], true),
             'mailMailer' => $mailMailer,
-            'pendingQueueJobsCount' => Schema::hasTable('jobs') ? (int) DB::table('jobs')->count() : 0,
+            'pendingQueueJobsCount' => ($canManageBusinessSettings && Schema::hasTable('jobs')) ? (int) DB::table('jobs')->count() : 0,
             'twoFactorEnabled' => $user->hasEnabledTwoFactorAuthentication(),
             'twoFactorPendingSetup' => $user->hasPendingTwoFactorSetup(),
             'twoFactorSetupPayload' => app(TwoFactorAuthenticationService::class)->getPendingSetupPayload($user),
@@ -303,11 +305,22 @@ class SettingController extends Controller
     {
         $business = $this->authorizedBusiness();
 
+        if ($business->status === 'suspended' && ! Auth::user()?->isSuperAdmin()) {
+            abort(403, 'This business workspace is suspended and cannot be modified.');
+        }
+
         $this->prepareSlugInput($request, $business);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('businesses', 'slug')->ignore($business->id), 'regex:/^[\p{L}\p{M}\p{N}\-]+$/u'],
+            'slug' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('businesses', 'slug')->ignore($business->id),
+                'regex:/^[\p{L}\p{M}\p{N}\-]+$/u',
+                Rule::notIn(Business::RESERVED_SLUGS),
+            ],
             'tagline' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'business_type' => ['required', 'string', 'in:' . implode(',', array_keys(config('menuhub.business_types')))],
@@ -317,18 +330,18 @@ class SettingController extends Controller
             'address' => ['nullable', 'string'],
             'city' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'in:active,inactive'],
-            'logo_url' => ['nullable', 'url', 'max:1000'],
-            'logo_file' => ['nullable', 'image', 'max:5120'],
-            'cover_url' => ['nullable', 'url', 'max:1000'],
-            'cover_file' => ['nullable', 'image', 'max:10240'],
+            'logo_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'logo_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'cover_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule(10485760)],
+            'cover_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
             'default_currency' => ['required', 'string', 'in:USD,KHR'],
             'exchange_rate_khr' => ['required', 'numeric', 'min:1000'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'theme_preset' => ['nullable', 'string', 'max:50'],
-            'public_url' => ['nullable', 'string', 'max:255'],
-            'primary_color' => ['nullable', 'string', 'max:30'],
-            'secondary_color' => ['nullable', 'string', 'max:30'],
-            'font' => ['nullable', 'string', 'max:100'],
+            'public_url' => ['nullable', 'url:http,https', 'max:255'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'secondary_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'font' => ['nullable', 'string', Rule::in(array_keys(Business::SAFE_FONT_STACKS))],
             'layout' => ['nullable', 'string', 'in:modern,minimal,grid,list'],
             'opening_hours' => ['nullable', 'array'],
             'social_links' => ['nullable', 'array'],
@@ -355,6 +368,10 @@ class SettingController extends Controller
             $validated['social_links']
         );
 
+        if ($business->status === 'suspended') {
+            unset($validated['status']);
+        }
+
         $validated['tax_percent'] = $validated['tax_percent'] ?? 0.00;
         $business->update($validated);
 
@@ -370,16 +387,27 @@ class SettingController extends Controller
     {
         $business = $this->authorizedBusiness();
 
+        if ($business->status === 'suspended' && ! Auth::user()?->isSuperAdmin()) {
+            abort(403, 'This business workspace is suspended and cannot self-reactivate.');
+        }
+
         $this->prepareSlugInput($request, $business);
 
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:active,inactive'],
-            'slug' => ['required', 'string', 'max:255', Rule::unique('businesses', 'slug')->ignore($business->id), 'regex:/^[\p{L}\p{M}\p{N}\-]+$/u'],
-            'public_url' => ['nullable', 'string', 'max:255'],
+            'slug' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('businesses', 'slug')->ignore($business->id),
+                'regex:/^[\p{L}\p{M}\p{N}\-]+$/u',
+                Rule::notIn(Business::RESERVED_SLUGS),
+            ],
+            'public_url' => ['nullable', 'url:http,https', 'max:255'],
             'theme_preset' => ['nullable', 'string', 'max:50'],
-            'primary_color' => ['nullable', 'string', 'max:30'],
-            'secondary_color' => ['nullable', 'string', 'max:30'],
-            'font' => ['nullable', 'string', 'max:100'],
+            'primary_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'secondary_color' => ['nullable', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'font' => ['nullable', 'string', Rule::in(array_keys(Business::SAFE_FONT_STACKS))],
             'layout' => ['nullable', 'string', 'in:modern,minimal,grid,list'],
             'auto_accept_orders' => ['nullable', 'boolean'],
             'show_khr_prices' => ['nullable', 'boolean'],
@@ -388,7 +416,7 @@ class SettingController extends Controller
         $themeSettings = $this->buildThemeSettings($business, $validated);
 
         $business->update([
-            'status' => $validated['status'],
+            'status' => $business->status === 'suspended' ? 'suspended' : $validated['status'],
             'slug' => $validated['slug'],
             'theme_settings' => $themeSettings,
         ]);
@@ -417,10 +445,10 @@ class SettingController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string'],
-            'logo_url' => ['nullable', 'url', 'max:1000'],
-            'logo_file' => ['nullable', 'image', 'max:5120'],
-            'cover_url' => ['nullable', 'url', 'max:1000'],
-            'cover_file' => ['nullable', 'image', 'max:10240'],
+            'logo_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'logo_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'cover_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule(10485760)],
+            'cover_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:10240'],
             'opening_hours' => ['nullable', 'array'],
             'social_links' => ['nullable', 'array'],
             'social_links.telegram' => ['nullable', 'string', 'max:255'],
@@ -526,12 +554,21 @@ class SettingController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $validated = $request->validate([
+        $emailChanging = mb_strtolower(trim((string) $request->input('email', ''))) !== mb_strtolower($user->email);
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:50'],
             'preferred_locale' => ['required', 'string', 'in:en,km'],
-        ]);
+        ];
+
+        if ($emailChanging) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        $validated = $request->validate($rules);
+        unset($validated['current_password']);
 
         $emailChanged = $user->email !== $validated['email'];
         $user->fill($validated);
@@ -572,9 +609,17 @@ class SettingController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
+        $newHash = Hash::make($validated['password']);
+        $user->forceFill([
+            'password' => $newHash,
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        if ($request->hasSession()) {
+            $request->session()->put('sabayra_pw_hash_' . $user->getAuthIdentifier(), $newHash);
+        }
+
+        app(\App\Services\Security\SessionManagementService::class)->revokeOtherSessions($user, $request);
 
         SecurityLog::create([
             'user_id' => $user->id,
@@ -631,19 +676,29 @@ class SettingController extends Controller
      */
     private function handleBrandMediaUploads(Request $request, array $validated): array
     {
-        if ($request->hasFile('logo_file')) {
-            $logoUrl = (new SupabaseStorageService())->upload($request->file('logo_file'), 'logos');
-            if ($logoUrl) {
-                $validated['logo_url'] = $logoUrl;
-            }
+        $storage = new SupabaseStorageService();
+
+        if ($request->hasFile('logo_file') || $request->exists('logo_url')) {
+            $validated['logo_url'] = $storage->resolveSubmittedImageUrl(
+                $request->file('logo_file'),
+                $validated['logo_url'] ?? null,
+                'logos',
+                5242880,
+                'logo_file',
+                'logo_url'
+            );
         }
         unset($validated['logo_file']);
 
-        if ($request->hasFile('cover_file')) {
-            $coverUrl = (new SupabaseStorageService())->upload($request->file('cover_file'), 'covers');
-            if ($coverUrl) {
-                $validated['cover_url'] = $coverUrl;
-            }
+        if ($request->hasFile('cover_file') || $request->exists('cover_url')) {
+            $validated['cover_url'] = $storage->resolveSubmittedImageUrl(
+                $request->file('cover_file'),
+                $validated['cover_url'] ?? null,
+                'covers',
+                10485760,
+                'cover_file',
+                'cover_url'
+            );
         }
         unset($validated['cover_file']);
 
@@ -670,9 +725,17 @@ class SettingController extends Controller
 
         return array_merge($existingTheme, [
             'theme_preset' => $validated['theme_preset'] ?? ($existingTheme['theme_preset'] ?? 'orange'),
-            'primary_color' => $validated['primary_color'] ?? ($existingTheme['primary_color'] ?? '#f97316'),
-            'secondary_color' => $validated['secondary_color'] ?? ($existingTheme['secondary_color'] ?? '#1f2937'),
-            'font' => $validated['font'] ?? ($existingTheme['font'] ?? 'Inter, Kantumruy Pro, Battambang, sans-serif'),
+            'primary_color' => Business::resolveSafeHexColor(
+                $validated['primary_color'] ?? ($existingTheme['primary_color'] ?? null),
+                '#f97316'
+            ),
+            'secondary_color' => Business::resolveSafeHexColor(
+                $validated['secondary_color'] ?? ($existingTheme['secondary_color'] ?? null),
+                '#1f2937'
+            ),
+            'font' => Business::resolveSafeFontStack(
+                $validated['font'] ?? ($existingTheme['font'] ?? null)
+            ),
             'layout' => $validated['layout'] ?? ($existingTheme['layout'] ?? 'modern'),
             'public_url' => $publicUrl,
             'social_links' => $validated['social_links'] ?? ($existingTheme['social_links'] ?? []),

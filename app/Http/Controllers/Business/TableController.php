@@ -46,7 +46,7 @@ class TableController extends Controller
             'table_number' => ['required', 'string', 'max:50'],
             'name' => ['nullable', 'string', 'max:100'],
             'capacity' => ['required', 'integer', 'min:1'],
-            'branch_id' => ['nullable', 'exists:business_branches,id'],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
         ]);
 
         if (RestaurantTable::where('business_id', $business->id)->where('table_number', $validated['table_number'])->exists()) {
@@ -80,6 +80,8 @@ class TableController extends Controller
      */
     public function update(Request $request, RestaurantTable $table): RedirectResponse
     {
+        abort_if($table->business_id !== TenantContext::id(), 403);
+
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'max:100'],
             'capacity' => ['required', 'integer', 'min:1'],
@@ -98,6 +100,7 @@ class TableController extends Controller
      */
     public function destroy(RestaurantTable $table): RedirectResponse
     {
+        abort_if($table->business_id !== TenantContext::id(), 403);
         $number = $table->table_number;
         $table->delete();
 
@@ -137,9 +140,12 @@ class TableController extends Controller
     public function downloadTableQrPng(RestaurantTable $table): Response
     {
         $business = TenantContext::get();
+        abort_if($table->business_id !== $business->id, 403);
         $targetUrl = QrCodeService::getTableUrl($business, $table->table_number);
         $png = $this->generateQrPng($targetUrl, 600, [15, 23, 42]);
-        $filename = Str::slug($business->name) . "-table-{$table->table_number}-qr.png";
+        $safeBiz = Str::slug($business->name) ?: 'store';
+        $safeTable = Str::slug((string) $table->table_number) ?: 'table';
+        $filename = "{$safeBiz}-table-{$safeTable}-qr.png";
 
         return response($png)
             ->header('Content-Type', 'image/png')
@@ -152,6 +158,7 @@ class TableController extends Controller
     public function tableStandee(RestaurantTable $table): View
     {
         $business = TenantContext::get();
+        abort_if($table->business_id !== $business->id, 403);
         $targetUrl = QrCodeService::getTableUrl($business, $table->table_number);
         $label = "Table #{$table->table_number}";
 

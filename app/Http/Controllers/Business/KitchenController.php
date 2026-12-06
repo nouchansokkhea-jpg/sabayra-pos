@@ -25,6 +25,7 @@ class KitchenController extends Controller
         $orders = Order::with(['table', 'customer', 'items.addons', 'items.variant'])
             ->whereIn('status', ['confirmed', 'preparing', 'ready'])
             ->orderBy('created_at', 'asc')
+            ->take(100)
             ->get();
 
         $activeCounts = [
@@ -67,9 +68,10 @@ class KitchenController extends Controller
      */
     public function ordersApi(Request $request): JsonResponse
     {
-        $orders = Order::with(['table:id,table_number,name', 'customer:id,name,phone', 'items.addons', 'items.variant'])
+        $orders = Order::with(['table:id,table_number,name', 'customer:id,name', 'items.addons', 'items.variant'])
             ->whereIn('status', ['confirmed', 'preparing', 'ready'])
             ->orderBy('created_at', 'asc')
+            ->take(100)
             ->get()
             ->map(function ($order) {
                 return [
@@ -115,6 +117,7 @@ class KitchenController extends Controller
      */
     public function bump(Request $request, Order $order): JsonResponse|RedirectResponse
     {
+        abort_if($order->business_id !== TenantContext::id(), 403);
         $oldStatus = $order->status;
 
         // Transition mapping: confirmed -> preparing -> ready -> completed

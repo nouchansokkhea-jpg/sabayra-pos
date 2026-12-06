@@ -39,7 +39,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('two-factor.login');
         }
 
-        Auth::login($user, $request->boolean('remember'));
+        Auth::login($user, ! $user->isSuperAdmin() && $request->boolean('remember'));
 
         $request->session()->regenerate();
 

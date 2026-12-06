@@ -36,6 +36,7 @@ class HelpCenterController extends Controller
 
         SupportTicket::create([
             'user_id' => Auth::id(),
+            'business_id' => TenantContext::id(),
             'subject' => $validated['subject'],
             'category' => $validated['category'],
             'message' => $validated['message'],

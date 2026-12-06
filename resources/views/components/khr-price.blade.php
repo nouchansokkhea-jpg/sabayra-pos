@@ -17,12 +17,12 @@
     };
 @endphp
 
-<span class="inline-flex items-baseline space-x-1.5">
+<span class="inline-flex items-baseline gap-1.5 tabular-nums">
     <span class="{{ $sizeClasses }} text-slate-900 dark:text-white font-mono">
         ${{ number_format((float)$usd, 2) }}
     </span>
     @if($showKhr)
-        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 font-mono">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono">
             ({{ number_format($khr, 0) }} ៛)
         </span>
     @endif

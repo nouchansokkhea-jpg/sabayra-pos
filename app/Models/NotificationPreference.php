@@ -58,6 +58,13 @@ class NotificationPreference extends Model
             'description' => 'Alert when an order payment is confirmed as paid.',
             'defaults' => ['telegram' => true, 'email' => false, 'in_app' => true, 'browser' => false],
         ],
+        'order.payment_proof_submitted' => [
+            'group' => 'order',
+            'group_label' => 'Order Notifications',
+            'label' => 'Customer payment proof submitted',
+            'description' => 'Alert with the customer receipt image on Telegram when a payment proof is uploaded.',
+            'defaults' => ['telegram' => true, 'email' => false, 'in_app' => true, 'browser' => true],
+        ],
         'reservation.created' => [
             'group' => 'reservation',
             'group_label' => 'Reservation Notifications',

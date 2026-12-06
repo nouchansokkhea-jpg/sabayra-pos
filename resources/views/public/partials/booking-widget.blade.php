@@ -116,8 +116,18 @@
 
     <div>
         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">4. Available Time Slots</label>
-        <div x-show="loadingSlots" class="text-xs text-gray-500">Checking live availability...</div>
-        <div x-show="!loadingSlots" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
+        <div x-show="loadingSlots" class="grid grid-cols-3 sm:grid-cols-6 gap-2" aria-busy="true">
+            <div class="h-9 sb-skeleton"></div>
+            <div class="h-9 sb-skeleton"></div>
+            <div class="h-9 sb-skeleton"></div>
+            <div class="h-9 sb-skeleton"></div>
+            <div class="h-9 sb-skeleton"></div>
+            <div class="h-9 sb-skeleton"></div>
+        </div>
+        <div x-show="!loadingSlots && slots.length === 0" x-cloak class="p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 text-center text-xs text-gray-500 dark:text-gray-400">
+            No available time slots found for this date. Try another date or staff member.
+        </div>
+        <div x-show="!loadingSlots && slots.length > 0" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
             <template x-for="slot in slots" :key="slot.time">
                 <button type="button"
                         :disabled="!slot.available"

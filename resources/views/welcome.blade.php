@@ -6,16 +6,12 @@
     <title>SABAYRA Cambodia | Smarter Business, Simpler Every Day.</title>
     <meta name="description" content="The complete Multi-Tenant SaaS Digital Menu, QR Ordering, Touch POS, Kitchen Screen, and Business Management Platform built for Cambodia.">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}" />
-    <!-- Flaticon UIcons CDN for sleek modern icons -->
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700|kantumruy-pro:400,500,600,700" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
         /* Cambodian Bank Payment Marquee */
@@ -292,8 +288,8 @@
             <!-- 4 Stats Cards Bar -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-12">
                 <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-orange-500/40 transition">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center text-xl shadow-inner shrink-0">
-                        <i class="fi fi-rr-shop"></i>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center shadow-inner shrink-0">
+                        <x-icon name="store" size="md" />
                     </div>
                     <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['active_outlets'] ?? 0) }}</div>
@@ -302,8 +298,8 @@
                 </div>
 
                 <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-blue-500/40 transition">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-xl shadow-inner shrink-0">
-                        <i class="fi fi-rr-eye"></i>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shadow-inner shrink-0">
+                        <x-icon name="eye" size="md" />
                     </div>
                     <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['menu_views'] ?? 0) }}</div>
@@ -312,8 +308,8 @@
                 </div>
 
                 <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-purple-500/40 transition">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-xl shadow-inner shrink-0">
-                        <i class="fi fi-rr-box-open"></i>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shadow-inner shrink-0">
+                        <x-icon name="package" size="md" />
                     </div>
                     <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['total_products'] ?? 0) }}</div>
@@ -322,8 +318,8 @@
                 </div>
 
                 <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 backdrop-blur-md flex items-center space-x-4 hover:border-emerald-500/40 transition">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shadow-inner shrink-0">
-                        <i class="fi fi-rr-shopping-bag"></i>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shadow-inner shrink-0">
+                        <x-icon name="shopping-cart" size="md" />
                     </div>
                     <div class="min-w-0">
                         <div class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($liveStats['total_orders'] ?? 0) }}</div>
@@ -335,7 +331,8 @@
             <!-- Cambodian Payments Supported Marquee -->
             <div class="text-center mb-6">
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 font-bold text-xs uppercase tracking-wider">
-                    <i class="fi fi-rr-credit-card"></i> Payments Supported
+                    <x-icon name="credit-card" size="xs" />
+                    <span>Payments Supported</span>
                 </span>
                 <h3 class="text-lg sm:text-2xl font-black text-white mt-2">Accept payments from every major bank in Cambodia</h3>
                 <p class="text-xs sm:text-sm text-slate-400 mt-1">One QR. Every wallet. Powered by National Bakong KHQR & Dual Currency USD / KHR.</p>
@@ -683,84 +680,84 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 <!-- 1. Restaurant -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-orange-600 group-hover:text-white transition">🍽️</div>
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-3 group-hover:bg-orange-600 group-hover:text-white transition"><x-icon name="utensils" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Restaurants</h3>
                     <p class="text-xs text-slate-400 mt-1">Dine-in tables, digital orders, bill splitting, and kitchen tickets.</p>
                 </div>
 
                 <!-- 2. Cafe -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-amber-600 group-hover:text-white transition">☕</div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center mb-3 group-hover:bg-amber-600 group-hover:text-white transition"><x-icon name="flame" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Cafés & Coffee</h3>
                     <p class="text-xs text-slate-400 mt-1">Roast options, milk alternatives, syrup modifiers, and loyalty.</p>
                 </div>
 
                 <!-- 3. Milk Tea -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-pink-600 group-hover:text-white transition">🧋</div>
+                    <div class="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center mb-3 group-hover:bg-pink-600 group-hover:text-white transition"><x-icon name="sparkles" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Milk Tea Shops</h3>
                     <p class="text-xs text-slate-400 mt-1">Ice % and sugar % level selection, bobas, pearls, and jelly add-ons.</p>
                 </div>
 
                 <!-- 4. Bakery -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-yellow-500/10 text-yellow-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-yellow-600 group-hover:text-white transition">🥐</div>
+                    <div class="w-10 h-10 rounded-xl bg-yellow-500/10 text-yellow-400 flex items-center justify-center mb-3 group-hover:bg-yellow-600 group-hover:text-white transition"><x-icon name="chef-hat" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Bakeries & Pastry</h3>
                     <p class="text-xs text-slate-400 mt-1">Daily fresh batches, customized celebration cakes, and pre-orders.</p>
                 </div>
 
                 <!-- 5. Fast Food -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-red-600 group-hover:text-white transition">🍔</div>
+                    <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center mb-3 group-hover:bg-red-600 group-hover:text-white transition"><x-icon name="zap" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Fast Food</h3>
                     <p class="text-xs text-slate-400 mt-1">Combo builder, rapid counter POS checkout, and queue order numbers.</p>
                 </div>
 
                 <!-- 6. Supermarkets -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-emerald-600 group-hover:text-white transition">🛒</div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3 group-hover:bg-emerald-600 group-hover:text-white transition"><x-icon name="shopping-cart" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Supermarkets</h3>
                     <p class="text-xs text-slate-400 mt-1">Barcode scanning, thousands of SKUs, weighted scale integration.</p>
                 </div>
 
                 <!-- 7. Mini Marts -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-cyan-600 group-hover:text-white transition">🏪</div>
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mb-3 group-hover:bg-cyan-600 group-hover:text-white transition"><x-icon name="store" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Mini Marts</h3>
                     <p class="text-xs text-slate-400 mt-1">High-speed transactions, dual currency Riel & Dollar cash changes.</p>
                 </div>
 
                 <!-- 8. Retail & Clothing -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-indigo-600 group-hover:text-white transition">👗</div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-3 group-hover:bg-indigo-600 group-hover:text-white transition"><x-icon name="tags" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Clothing & Retail</h3>
                     <p class="text-xs text-slate-400 mt-1">Size and color matrices, lookbook catalog, social share links.</p>
                 </div>
 
                 <!-- 9. Beauty & Salon -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-fuchsia-500/10 text-fuchsia-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-fuchsia-600 group-hover:text-white transition">💄</div>
+                    <div class="w-10 h-10 rounded-xl bg-fuchsia-500/10 text-fuchsia-400 flex items-center justify-center mb-3 group-hover:bg-fuchsia-600 group-hover:text-white transition"><x-icon name="award" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Beauty & Cosmetics</h3>
                     <p class="text-xs text-slate-400 mt-1">Product lines, shade variants, skincare treatment menus.</p>
                 </div>
 
                 <!-- 10. Services -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-teal-600 group-hover:text-white transition">🛠️</div>
+                    <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center mb-3 group-hover:bg-teal-600 group-hover:text-white transition"><x-icon name="calendar-days" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Service Businesses</h3>
                     <p class="text-xs text-slate-400 mt-1">Hourly rates, car wash, repairs, spa packages, direct bookings.</p>
                 </div>
 
                 <!-- 11. Food Courts -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-purple-600 group-hover:text-white transition">🎪</div>
+                    <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3 group-hover:bg-purple-600 group-hover:text-white transition"><x-icon name="qr-code" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Pop-ups & Markets</h3>
                     <p class="text-xs text-slate-400 mt-1">Phone-only POS, no cords needed, instant Bakong QR payments.</p>
                 </div>
 
                 <!-- 12. Universal -->
                 <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-orange-500/60 transition group hover:-translate-y-1">
-                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-lg mb-3 group-hover:bg-orange-600 group-hover:text-white transition">🌐</div>
+                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-slate-200 flex items-center justify-center mb-3 group-hover:bg-orange-600 group-hover:text-white transition"><x-icon name="globe" size="md" /></div>
                     <h3 class="font-bold text-white text-base">Any Other Business</h3>
                     <p class="text-xs text-slate-400 mt-1">Custom product catalogs, price lists, and digital inquiries.</p>
                 </div>
@@ -774,7 +771,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-16">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 font-bold text-xs uppercase tracking-wider">
-                    <i class="fi fi-rr-bolt"></i> Fast Onboarding
+                    <x-icon name="zap" size="xs" />
+                    <span>Fast Onboarding</span>
                 </span>
                 <h2 class="text-3xl sm:text-4xl font-black text-white mt-3">Get your business running in 3 simple steps</h2>
                 <p class="text-sm sm:text-base text-slate-400 mt-2">Go digital in less than 5 minutes without expensive hardware or technical complexity.</p>
@@ -786,8 +784,8 @@
                     <div class="w-10 h-10 rounded-full bg-orange-600 text-white font-black text-sm flex items-center justify-center mb-6 shadow-lg shadow-orange-600/30">
                         1
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                        <i class="fi fi-rr-user-add"></i>
+                    <div class="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                        <x-icon name="user-round" size="lg" />
                     </div>
                     <h3 class="text-xl font-bold text-white mb-2">Create Workspace</h3>
                     <p class="text-sm text-slate-400 leading-relaxed">
@@ -800,8 +798,8 @@
                     <div class="w-10 h-10 rounded-full bg-amber-500 text-white font-black text-sm flex items-center justify-center mb-6 shadow-lg shadow-amber-500/30">
                         2
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                        <i class="fi fi-rr-restaurant"></i>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                        <x-icon name="utensils" size="lg" />
                     </div>
                     <h3 class="text-xl font-bold text-white mb-2">Add Products & Tables</h3>
                     <p class="text-sm text-slate-400 leading-relaxed">
@@ -814,8 +812,8 @@
                     <div class="w-10 h-10 rounded-full bg-emerald-500 text-white font-black text-sm flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/30">
                         3
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-                        <i class="fi fi-rr-paper-plane"></i>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                        <x-icon name="qr-code" size="lg" />
                     </div>
                     <h3 class="text-xl font-bold text-white mb-2">Scan & Receive Orders</h3>
                     <p class="text-sm text-slate-400 leading-relaxed">
@@ -875,7 +873,7 @@
         </div>
     </section>
 
-    <!-- Pricing Section (Toggleable via Secret PIN: RESTORE-SUBSCRIPTION-PLANS) -->
+    <!-- Pricing Section (Feature-flagged via config('subscription.plans_enabled')) -->
     @if (config('subscription.plans_enabled', false))
         <section id="pricing" class="py-20 bg-slate-950">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

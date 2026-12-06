@@ -10,25 +10,37 @@ use Spatie\Permission\Models\Role;
 class SuperAdminSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Seed initial platform Super Admin strictly from environment variables (never hardcoded).
      */
     public function run(): void
     {
+        $email = trim((string) env('SUPER_ADMIN_EMAIL', ''));
+        $password = (string) env('SUPER_ADMIN_PASSWORD', '');
+
+        if ($email === '' || strlen($password) < 12) {
+            return;
+        }
+
         $role = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
 
-        $admin = User::updateOrCreate(
-            ['email' => 'nouchansokkhea@gmail.com'],
-            [
-                'name' => 'SABAYRA Super Admin',
-                'password' => Hash::make('L!on#42$'),
-                'phone' => '+855 12 345 678',
-                'is_super_admin' => true,
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
-        );
+        $admin = User::where('email', $email)->first();
 
-        if (!$admin->hasRole('super_admin')) {
+        if (! $admin) {
+            $admin = new User([
+                'name' => (string) env('SUPER_ADMIN_NAME', 'SABAYRA Super Admin'),
+                'email' => $email,
+                'password' => Hash::make($password),
+            ]);
+        }
+
+        // Never silently overwrite an existing admin's password during automated seeding
+        $admin->forceFill([
+            'is_super_admin' => true,
+            'status' => 'active',
+            'email_verified_at' => $admin->email_verified_at ?? now(),
+        ])->save();
+
+        if (! $admin->hasRole('super_admin')) {
             $admin->assignRole($role);
         }
     }

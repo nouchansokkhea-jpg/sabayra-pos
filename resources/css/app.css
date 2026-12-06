@@ -1,8 +1,32 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Kantumruy+Pro:wght@400;500;600;700&family=Battambang:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700;800&family=Battambang:wght@400;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+    --sb-primary: #F97316;
+    --sb-primary-hover: #EA580C;
+    --sb-amber: #F59E0B;
+    --sb-navy: #0F172A;
+    --sb-bg: #F8FAFC;
+    --sb-card: #FFFFFF;
+    --sb-text: #0F172A;
+    --sb-secondary-text: #64748B;
+    --sb-border: #E2E8F0;
+    --sb-success: #10B981;
+    --sb-warning: #F59E0B;
+    --sb-danger: #EF4444;
+    --sb-info: #3B82F6;
+}
+
+.dark {
+    --sb-bg: #0B1120;
+    --sb-card: #161F33;
+    --sb-text: #F8FAFC;
+    --sb-secondary-text: #94A3B8;
+    --sb-border: #273549;
+}
 
 @layer base {
     * {
@@ -11,33 +35,131 @@
     }
 
     body {
-        font-family: 'Inter', 'Kantumruy Pro', 'Battambang', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-family: 'Inter', 'Kantumruy Pro', 'Noto Sans Khmer', 'Battambang', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         text-rendering: optimizeLegibility;
+        background-color: var(--sb-bg);
+        color: var(--sb-text);
     }
 
-    input:where(:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']):not([type='range'])),
-    select,
-    textarea {
-        color: #0f172a;
+    [x-cloak] {
+        display: none !important;
     }
 
-    /* Input placeholders high clarity */
+    :where(input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']):not([type='range']), select, textarea) {
+        color: #0F172A;
+    }
+
+    :where(.dark) :where(input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']):not([type='range']), select, textarea) {
+        color: #F8FAFC;
+    }
+
     ::placeholder {
-        color: #64748b;
+        color: #64748B;
         opacity: 1;
     }
 
-    .dark ::placeholder {
-        color: #94a3b8;
+    :where(.dark) ::placeholder {
+        color: #94A3B8;
         opacity: 1;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--sb-primary);
+        outline-offset: 2px;
     }
 }
 
-/* Ensure Khmer text has proper line-height and vertical alignment so subscripts are never cut off */
-.font-khmer, [lang="km"] {
-    font-family: 'Kantumruy Pro', 'Battambang', 'Inter', sans-serif !important;
+@layer utilities {
+    .backdrop-blur-xs {
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}
+
+@layer components {
+    .sb-card {
+        @apply bg-white dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-card transition-shadow duration-150;
+    }
+
+    .sb-card-interactive {
+        @apply sb-card hover:shadow-card-hover;
+    }
+
+    .sb-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-sm px-4 py-2.5 min-h-[40px] transition-all duration-150 ease-out active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer;
+    }
+
+    .sb-btn-sm {
+        @apply inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold text-xs px-3 py-2 min-h-[36px] transition-all duration-150 ease-out active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer;
+    }
+
+    .sb-btn-primary {
+        @apply sb-btn bg-brand-500 hover:bg-brand-600 text-white shadow-xs hover:shadow;
+    }
+
+    .sb-btn-secondary {
+        @apply sb-btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 shadow-2xs;
+    }
+
+    .sb-btn-ghost {
+        @apply sb-btn bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800;
+    }
+
+    .sb-btn-danger {
+        @apply sb-btn bg-red-600 hover:bg-red-700 text-white shadow-xs;
+    }
+
+    .sb-btn-success {
+        @apply sb-btn bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs;
+    }
+
+    .sb-label {
+        @apply block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5;
+    }
+
+    .sb-input,
+    .sb-select,
+    .sb-textarea {
+        @apply w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 shadow-2xs transition-colors duration-150 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+    }
+
+    .sb-table-wrap {
+        @apply overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-800/95 shadow-card;
+    }
+
+    .sb-th {
+        @apply px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60;
+    }
+
+    .sb-td {
+        @apply px-5 py-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200;
+    }
+
+    .sb-skeleton {
+        @apply animate-pulse rounded-xl bg-slate-200/80 dark:bg-slate-700/60;
+    }
+}
+
+/* Ensure Khmer typography renders cleanly without clipped vowels or subscripts */
+.font-khmer,
+[lang="km"] {
+    font-family: 'Noto Sans Khmer', 'Kantumruy Pro', 'Battambang', 'Inter', sans-serif;
     line-height: 1.65 !important;
-    letter-spacing: 0.015em !important;
+    letter-spacing: 0.01em;
 }
 
 /* Monospace numbers for prices & order numbers */
@@ -46,19 +168,32 @@
     font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-/* Enhanced high-contrast typography helper classes */
 .text-high-contrast {
-    color: #0f172a;
+    color: #0F172A;
 }
+
 .dark .text-high-contrast {
-    color: #f8fafc;
+    color: #F8FAFC;
 }
 
 .text-muted-readable {
     color: #475569;
 }
+
 .dark .text-muted-readable {
-    color: #cbd5e1;
+    color: #CBD5E1;
+}
+
+/* Respect user motion preferences across transitions & loaders */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* Smooth custom scrollbars */
@@ -66,13 +201,16 @@
     width: 6px;
     height: 6px;
 }
+
 ::-webkit-scrollbar-track {
     background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #CBD5E1;
     border-radius: 9999px;
 }
+
 .dark ::-webkit-scrollbar-thumb {
     background: #334155;
 }

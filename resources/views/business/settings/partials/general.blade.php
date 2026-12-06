@@ -16,7 +16,7 @@
 
     <form method="POST" action="{{ route('business.settings.general.update') }}" class="space-y-7"
           x-data="{
-              primaryColor: '{{ old('primary_color', ($business->theme_settings['primary_color'] ?? '#ea580c')) }}',
+              primaryColor: @js(\App\Models\Business::resolveSafeHexColor((string) old('primary_color', (string) ($business->theme_settings['primary_color'] ?? '#ea580c')))),
               setPreset(color, presetName) {
                   this.primaryColor = color;
                   document.getElementById('general_primary_color_input').value = color;

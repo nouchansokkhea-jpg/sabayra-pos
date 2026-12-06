@@ -1,9 +1,11 @@
 <x-business-layout title="AI Upsell Pairings" heading="AI Upsell Pairings">
 <div class="space-y-6">
 
-    <div class="p-5 bg-gradient-to-r from-purple-950/40 via-gray-900 to-indigo-950/30 border border-purple-500/30 rounded-2xl shadow-xs text-white">
+    <div class="p-5 bg-gradient-to-r from-navy-950 via-slate-900 to-purple-950/60 border border-purple-500/30 rounded-2xl shadow-xs text-white">
         <div class="flex items-center space-x-3">
-            <span class="text-3xl">🤝</span>
+            <div class="w-11 h-11 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-300 flex items-center justify-center shrink-0">
+                <x-icon name="sparkles" size="lg" />
+            </div>
             <div>
                 <h3 class="text-base font-black text-white">Frequently Bought Together Co-Purchase Matrix</h3>
                 <p class="text-xs text-slate-300 mt-1">Identifies natural food and drink combinations based on actual order basket history to suggest smart upsells during digital checkout.</p>
@@ -12,7 +14,7 @@
     </div>
 
     @if ($pairings['has_data'] && count($pairings['pairings']) > 0)
-        <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs overflow-hidden">
+        <div class="sb-table-wrap">
             <div class="overflow-x-auto">
                 <table class="min-w-[600px] w-full text-left text-xs">
                     <thead class="bg-slate-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700/60 text-slate-500 uppercase tracking-wider text-[10px]">
@@ -47,10 +49,10 @@
             </div>
         </div>
     @else
-        <div class="p-12 text-center text-xs text-slate-400 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60">
-            <p class="font-bold text-slate-700 dark:text-slate-200 text-sm">Insufficient Multi-Item Orders</p>
-            <p class="mt-2 max-w-md mx-auto">SABAYRA never invents purchase relationships. As guests checkout with multiple items (e.g. food + drink), the AI will automatically compute authentic pairing associations.</p>
-        </div>
+        <x-empty-state
+            icon="sparkles"
+            title="Insufficient Multi-Item Orders"
+            description="SABAYRA never invents purchase relationships. As guests checkout with multiple items (e.g. food + drink), the AI will automatically compute authentic pairing associations." />
     @endif
 
 </div>

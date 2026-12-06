@@ -87,10 +87,10 @@ class ReservationController extends Controller
             'party_size' => 'nullable|integer|min:1|max:100',
             'reservation_date' => 'required|date',
             'reservation_time' => 'required',
-            'table_id' => 'nullable|uuid|exists:restaurant_tables,id',
-            'service_product_id' => 'nullable|uuid|exists:products,id',
-            'staff_member_id' => 'nullable|uuid|exists:business_members,id',
-            'branch_id' => 'nullable|uuid|exists:business_branches,id',
+            'table_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('restaurant_tables', 'id')->where('business_id', $business->id)],
+            'service_product_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('products', 'id')->where('business_id', $business->id)],
+            'staff_member_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_members', 'id')->where('business_id', $business->id)],
+            'branch_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'special_requests' => 'nullable|string|max:1000',
         ]);
 
@@ -98,7 +98,7 @@ class ReservationController extends Controller
         $validated['party_size'] = $validated['party_size'] ?? 1;
         $validated['booking_type'] = $isServiceMode && ! empty($validated['service_product_id']) ? 'service' : ($isServiceMode ? 'service' : 'table');
         $validated['booking_code'] = $validated['booking_type'] === 'service'
-            ? ('BK-' . now()->format('ymd') . '-' . strtoupper(Str::random(4)))
+            ? ('BK-' . now()->format('ymd') . '-' . strtoupper(Str::random(10)))
             : null;
         if (! empty($validated['service_product_id'])) {
             $svc = Product::where('business_id', $business->id)->find($validated['service_product_id']);

@@ -88,13 +88,16 @@
                             </td>
 
                             <td class="px-6 py-4">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 dark:bg-gray-700 dark:text-slate-200">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-200">
                                     @if(str_contains($pay->payment_method, 'khqr') || str_contains($pay->payment_method, 'bakong'))
-                                        🇰🇭 Bakong KHQR
+                                        <x-icon name="qr-code" size="xs" class="text-rose-600 dark:text-rose-400" />
+                                        <span>Bakong KHQR</span>
                                     @elseif($pay->payment_method === 'cash')
-                                        💵 Cash
+                                        <x-icon name="banknote" size="xs" class="text-emerald-600 dark:text-emerald-400" />
+                                        <span>Cash</span>
                                     @else
-                                        💳 {{ strtoupper($pay->payment_method) }}
+                                        <x-icon name="credit-card" size="xs" class="text-blue-600 dark:text-blue-400" />
+                                        <span>{{ strtoupper($pay->payment_method) }}</span>
                                     @endif
                                 </span>
                             </td>
@@ -127,7 +130,10 @@
                                     @endif
 
                                     @if($pay->status === 'completed')
-                                        <form method="POST" action="{{ route('admin.payments.update-status', $pay) }}" class="inline" onsubmit="return confirm('Refund this payment?');">
+                                        <form method="POST"
+                                              action="{{ route('admin.payments.update-status', $pay) }}"
+                                              class="inline"
+                                              onsubmit="return confirm(@js('Refund this transaction and update its payment ledger status?'))">
                                             @csrf
                                             <input type="hidden" name="status" value="refunded">
                                             <button type="submit" class="px-2.5 py-1 bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white dark:bg-purple-950/50 dark:text-purple-300 rounded-lg text-[11px] font-bold transition">
@@ -140,7 +146,9 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-8 text-center text-slate-400">No payment transactions recorded yet.</td>
+                            <td colspan="7" class="px-6 py-10">
+                                <x-empty-state icon="credit-card" title="No payment transactions recorded yet" description="SaaS subscription invoices and verified settlement proofs will appear here." />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Security\SecurityActivityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class PlanController extends Controller
     /**
      * Store new plan.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, SecurityActivityService $securityActivity): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -78,7 +79,14 @@ class PlanController extends Controller
         $validated['is_active'] = (bool) ($request->has('is_active'));
         $validated['is_popular'] = (bool) ($request->has('is_popular'));
 
-        Plan::create($validated);
+        $plan = Plan::create($validated);
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_plan_created',
+            $request,
+            ['plan_id' => $plan->id, 'plan_slug' => $plan->slug, 'monthly_price' => (float) $plan->monthly_price]
+        );
 
         return redirect()->route('admin.plans.index')->with('success', 'Subscription plan created successfully.');
     }
@@ -94,7 +102,7 @@ class PlanController extends Controller
     /**
      * Update plan details.
      */
-    public function update(Request $request, Plan $plan): RedirectResponse
+    public function update(Request $request, Plan $plan, SecurityActivityService $securityActivity): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -128,19 +136,36 @@ class PlanController extends Controller
 
         $plan->update($validated);
 
+        $securityActivity->record(
+            $request->user(),
+            'platform_plan_updated',
+            $request,
+            ['plan_id' => $plan->id, 'plan_slug' => $plan->slug, 'monthly_price' => (float) $plan->monthly_price]
+        );
+
         return redirect()->route('admin.plans.index')->with('success', "Plan '{$plan->name}' updated successfully.");
     }
 
     /**
      * Delete plan if no active subscriptions exist.
      */
-    public function destroy(Plan $plan): RedirectResponse
+    public function destroy(Request $request, Plan $plan, SecurityActivityService $securityActivity): RedirectResponse
     {
         if ($plan->subscriptions()->where('status', 'active')->exists()) {
             return back()->with('error', 'Cannot delete plan because active subscriptions are currently attached.');
         }
 
+        $planId = $plan->id;
+        $planSlug = $plan->slug;
         $plan->delete();
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_plan_deleted',
+            $request,
+            ['plan_id' => $planId, 'plan_slug' => $planSlug]
+        );
+
         return redirect()->route('admin.plans.index')->with('success', 'Plan deleted successfully.');
     }
 }

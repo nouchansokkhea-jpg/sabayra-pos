@@ -79,7 +79,14 @@ class BusinessWorkspaceController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:businesses,slug', 'regex:/^[\p{L}\p{M}\p{N}\-]+$/u'],
+            'slug' => [
+                'nullable',
+                'string',
+                'max:255',
+                'unique:businesses,slug',
+                'regex:/^[\p{L}\p{M}\p{N}\-]+$/u',
+                \Illuminate\Validation\Rule::notIn(Business::RESERVED_SLUGS),
+            ],
             'business_type' => ['required', 'string', 'in:' . implode(',', array_keys(config('menuhub.business_types')))],
             'phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -110,7 +117,7 @@ class BusinessWorkspaceController extends Controller
             }
             $slug = $baseSlug;
             $counter = 1;
-            while (Business::where('slug', $slug)->exists()) {
+            while (in_array($slug, Business::RESERVED_SLUGS, true) || Business::where('slug', $slug)->exists()) {
                 $slug = "{$baseSlug}-{$counter}";
                 $counter++;
             }
@@ -194,6 +201,10 @@ class BusinessWorkspaceController extends Controller
 
         if (!$user || !$user->belongsToBusiness($business)) {
             abort(403, 'Unauthorized access to this business.');
+        }
+
+        if ($business->status === 'suspended' && !$user->isSuperAdmin()) {
+            abort(403, 'This business workspace has been suspended by platform administration.');
         }
 
         session(['active_business_id' => $business->id]);

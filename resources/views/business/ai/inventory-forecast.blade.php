@@ -23,8 +23,9 @@
                     Refresh Math (Free)
                 </button>
                 <button type="button" @click="runForecast(true)" :disabled="loading || status === 'insufficient_data'"
-                        class="rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-700 transition cursor-pointer disabled:opacity-50">
-                    <span x-text="loading ? 'Analyzing...' : '✨ Explain &amp; Prioritize (2 Credits)'"></span>
+                        class="sb-btn-primary">
+                    <x-icon name="sparkles" size="xs" />
+                    <span x-text="loading ? 'Analyzing...' : 'Explain & Prioritize (2 Credits)'"></span>
                 </button>
             </div>
         </div>
@@ -39,9 +40,12 @@
         @endif
 
         @if($forecast->ai_explanation)
-            <div class="rounded-2xl bg-[#0F1E3A] text-white p-5 sm:p-6 shadow-xs border border-[#1E3560] space-y-2">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">✨ AI Procurement Summary (Grounded in Verified Math)</p>
-                <div class="text-sm text-slate-100 whitespace-pre-line leading-relaxed">{{ $forecast->ai_explanation }}</div>
+            <div class="rounded-2xl bg-navy-950 text-white p-5 sm:p-6 shadow-xs border border-slate-800 space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300 inline-flex items-center gap-1.5">
+                    <x-icon name="sparkles" size="xs" />
+                    <span>AI Procurement Summary (Grounded in Verified Math)</span>
+                </p>
+                <div class="text-sm text-slate-100 whitespace-pre-line leading-relaxed font-khmer">{{ $forecast->ai_explanation }}</div>
             </div>
         @endif
 

@@ -191,7 +191,7 @@ class PosController extends Controller
 
         $validated = $request->validate([
             'opening_cash' => ['required', 'numeric', 'min:0'],
-            'branch_id' => ['nullable', 'exists:business_branches,id'],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
         ]);
 
         PosSession::create([
@@ -212,9 +212,15 @@ class PosController extends Controller
     public function closeSession(Request $request, PosSession $session): RedirectResponse
     {
         $business = TenantContext::get();
+        /** @var \App\Models\User|null $user */
+        $user = $request->user() ?? Auth::user();
 
         if ($session->business_id !== $business->id || $session->status !== 'open') {
             abort(403, 'Invalid or already closed POS session.');
+        }
+
+        if (! $user || ((int) $session->user_id !== (int) $user->id && ! $user->hasBusinessPermission($business, 'manage_staff'))) {
+            abort(403, 'Only the shift cashier or a manager can close this POS register session.');
         }
 
         $validated = $request->validate([
@@ -263,20 +269,20 @@ class PosController extends Controller
             'table_number' => ['nullable', 'string', 'max:50'],
             'customer_name' => ['nullable', 'string', 'max:150'],
             'customer_phone' => ['nullable', 'string', 'max:50'],
-            'assigned_staff_id' => ['nullable', 'exists:business_members,id'],
-            'reservation_id' => ['nullable', 'exists:reservations,id'],
+            'assigned_staff_id' => ['nullable', \Illuminate\Validation\Rule::exists('business_members', 'id')->where('business_id', $business->id)],
+            'reservation_id' => ['nullable', \Illuminate\Validation\Rule::exists('reservations', 'id')->where('business_id', $business->id)],
             'scheduled_for' => ['nullable', 'date'],
             'payment_method' => ['required', 'string', 'in:cash,cod,khqr,bakong_khqr,aba_payway,bank_transfer,static_qr,card'],
             'amount_tendered' => ['nullable', 'numeric', 'min:0'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'pos_metadata' => ['nullable', 'array'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'exists:products,id'],
-            'items.*.variant_id' => ['nullable', 'exists:product_variants,id'],
-            'items.*.addons' => ['nullable', 'array'],
-            'items.*.addons.*' => ['exists:product_addons,id'],
-            'items.*.options' => ['nullable', 'array'],
+            'pos_metadata' => ['nullable', 'array', 'max:20'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.product_id' => ['required', \Illuminate\Validation\Rule::exists('products', 'id')->where('business_id', $business->id)],
+            'items.*.variant_id' => ['nullable', 'uuid'],
+            'items.*.addons' => ['nullable', 'array', 'max:25'],
+            'items.*.addons.*' => [\Illuminate\Validation\Rule::exists('product_addons', 'id')->where('business_id', $business->id)],
+            'items.*.options' => ['nullable', 'array', 'max:10'],
             'items.*.quantity' => ['required', 'numeric', 'min:1', 'max:500'],
             'items.*.notes' => ['nullable', 'string', 'max:255'],
         ]);
@@ -344,13 +350,14 @@ class PosController extends Controller
                     }
                 }
 
+                $unitPrice = max(0.00, $unitPrice);
                 $itemSubtotal = $unitPrice * $quantity;
                 $itemAddons = [];
                 if (! empty($itemData['addons'])) {
-                    foreach ($itemData['addons'] as $addonId) {
+                    foreach (array_values(array_unique($itemData['addons'])) as $addonId) {
                         $addon = ProductAddon::where('business_id', $business->id)->find($addonId);
                         if ($addon) {
-                            $addonPrice = (float) $addon->price;
+                            $addonPrice = max(0.00, (float) $addon->price);
                             $itemSubtotal += ($addonPrice * $quantity);
                             $itemAddons[] = [
                                 'addon_id' => $addon->id,
@@ -362,11 +369,16 @@ class PosController extends Controller
                     }
                 }
 
-                $options = is_array($itemData['options'] ?? null) ? $itemData['options'] : [];
+                $rawOptions = is_array($itemData['options'] ?? null) ? $itemData['options'] : [];
+                $options = [];
                 $optionParts = [];
                 foreach (['temp', 'sugar', 'ice', 'size', 'color'] as $optKey) {
-                    if (! empty($options[$optKey])) {
-                        $optionParts[] = (string) $options[$optKey];
+                    if (! empty($rawOptions[$optKey]) && is_scalar($rawOptions[$optKey])) {
+                        $cleanOpt = mb_substr(trim((string) $rawOptions[$optKey]), 0, 60);
+                        if ($cleanOpt !== '') {
+                            $options[$optKey] = $cleanOpt;
+                            $optionParts[] = $cleanOpt;
+                        }
                     }
                 }
                 $noteText = trim((string) ($itemData['notes'] ?? ''));
@@ -379,7 +391,7 @@ class PosController extends Controller
 
                 $preparedItems[] = [
                     'product' => $product,
-                    'variant_id' => $itemData['variant_id'] ?? null,
+                    'variant_id' => $variant?->id,
                     'product_name' => $product->name_en,
                     'variant_name' => $variantName,
                     'unit_price' => $unitPrice,
@@ -399,10 +411,19 @@ class PosController extends Controller
                 }
             }
 
-            $discountInput = (float) ($validated['discount_amount'] ?? 0.00);
+            $discountInput = min($subtotal, max(0.00, (float) ($validated['discount_amount'] ?? 0.00)));
             $pricing = $this->pricingCalculator->calculate($business, $subtotal, $discountInput);
 
-            $amountTendered = (float) ($validated['amount_tendered'] ?? $pricing['total_amount']);
+            $amountTendered = array_key_exists('amount_tendered', $validated) && $validated['amount_tendered'] !== null
+                ? (float) $validated['amount_tendered']
+                : (float) $pricing['total_amount'];
+
+            if ($paymentMethod === 'cash' && ($amountTendered + 0.009) < (float) $pricing['total_amount']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'amount_tendered' => 'Cash amount tendered cannot be less than the order total.',
+                ]);
+            }
+
             $changeGiven = max(0.00, round($amountTendered - $pricing['total_amount'], 2));
             $now = now();
 

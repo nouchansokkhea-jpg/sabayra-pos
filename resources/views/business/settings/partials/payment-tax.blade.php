@@ -6,7 +6,12 @@
 @endphp
 
 <div class="space-y-6" x-data="paymentTaxSettingsApp()">
-    <form method="POST" action="{{ route('business.settings.payment.update') }}" enctype="multipart/form-data" class="space-y-6">
+    <form method="POST"
+          action="{{ route('business.settings.payment.update') }}"
+          enctype="multipart/form-data"
+          @input="hasUnsavedChanges = true"
+          @change="hasUnsavedChanges = true"
+          class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -535,10 +540,15 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-end">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div x-show="hasUnsavedChanges" x-cloak class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <x-icon name="alert-circle" size="xs" />
+                <span>You have unsaved payment &amp; tax changes.</span>
+            </div>
             <button type="submit"
-                    class="px-7 py-3 bg-[#0F1E3A] hover:bg-[#192F59] text-white font-bold text-sm rounded-xl shadow-sm transition cursor-pointer">
-                Save All Payment &amp; Tax Settings
+                    class="ml-auto px-7 py-3 bg-navy-950 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 text-white font-bold text-sm rounded-xl shadow-sm transition cursor-pointer inline-flex items-center gap-2">
+                <x-icon name="check" size="sm" />
+                <span>Save All Payment &amp; Tax Settings</span>
             </button>
         </div>
     </form>
@@ -562,11 +572,12 @@
 <script>
     function paymentTaxSettingsApp() {
         return {
+            hasUnsavedChanges: false,
             taxName: @json(old('tax_name', $business->tax_name ?: 'VAT')),
-            taxRate: {{ old('tax_percent', (float) ($business->tax_percent ?? 0)) }},
-            taxInclusive: {{ old('tax_inclusive', $business->tax_inclusive ? true : false) ? 'true' : 'false' }},
-            serviceChargeEnabled: {{ old('service_charge_enabled', $business->service_charge_enabled ? true : false) ? 'true' : 'false' }},
-            serviceChargeRate: {{ old('service_charge_rate', (float) ($business->service_charge_rate ?? 0)) }},
+            taxRate: @json((float) old('tax_percent', (float) ($business->tax_percent ?? 0))),
+            taxInclusive: @json((bool) old('tax_inclusive', (bool) $business->tax_inclusive)),
+            serviceChargeEnabled: @json((bool) old('service_charge_enabled', (bool) $business->service_charge_enabled)),
+            serviceChargeRate: @json((float) old('service_charge_rate', (float) ($business->service_charge_rate ?? 0))),
 
             sampleServiceCharge() {
                 if (!this.serviceChargeEnabled || Number(this.serviceChargeRate) <= 0) {

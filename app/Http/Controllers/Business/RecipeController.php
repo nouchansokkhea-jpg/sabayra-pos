@@ -40,11 +40,19 @@ class RecipeController extends Controller
         $business = TenantContext::get();
 
         $validated = $request->validate([
-            'product_id' => 'required|uuid|exists:products,id',
+            'product_id' => [
+                'required',
+                'uuid',
+                \Illuminate\Validation\Rule::exists('products', 'id')->where('business_id', $business->id),
+            ],
             'yield_quantity' => 'required|numeric|min:0.1',
             'notes' => 'nullable|string|max:500',
             'items' => 'required|array|min:1',
-            'items.*.inventory_item_id' => 'required|uuid|exists:inventory_items,id',
+            'items.*.inventory_item_id' => [
+                'required',
+                'uuid',
+                \Illuminate\Validation\Rule::exists('inventory_items', 'id')->where('business_id', $business->id),
+            ],
             'items.*.quantity' => 'required|numeric|min:0.001',
             'items.*.unit' => 'required|string|max:30',
         ]);
@@ -80,7 +88,8 @@ class RecipeController extends Controller
     public function destroy(Recipe $recipe): RedirectResponse
     {
         $business = TenantContext::get();
-        abort_if($recipe->product->business_id !== $business->id, 403);
+        $product = $recipe->product()->withoutGlobalScopes()->first();
+        abort_if(! $product || $product->business_id !== $business->id, 403);
 
         $recipe->delete();
 

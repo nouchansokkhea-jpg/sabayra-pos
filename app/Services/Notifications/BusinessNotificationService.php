@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Jobs\SendTelegramBusinessNotificationJob;
+use App\Jobs\SendTelegramPaymentProofPhotoJob;
 use App\Models\Business;
 use App\Models\BusinessBranch;
 use App\Models\BusinessMember;
@@ -10,11 +11,13 @@ use App\Models\CustomerReview;
 use App\Models\InventoryItem;
 use App\Models\NotificationPreference;
 use App\Models\Order;
+use App\Models\PaymentProof;
 use App\Models\Reservation;
 use App\Models\RestaurantTable;
 use App\Models\TelegramConnection;
 use App\Models\User;
 use App\Notifications\BusinessEventNotification;
+use App\Services\Qr\QrCodeService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -223,6 +226,129 @@ class BusinessNotificationService
     }
 
     /**
+     * Alert the business owner on Telegram (with the actual proof photo) and in-app/email channels
+     * whenever a customer submits a payment proof screenshot.
+     */
+    public function notifyPaymentProofSubmitted(Order $order, PaymentProof $proof): void
+    {
+        try {
+            $order->loadMissing(['business', 'table', 'branch']);
+            $business = $order->business;
+
+            if (! $business || $business->status !== 'active') {
+                return;
+            }
+
+            $eventKey = 'order.payment_proof_submitted';
+            $branchId = $order->branch_id;
+            $branchName = $this->resolveBranchName($business->id, $branchId);
+            $resolvedBusinessPrefs = NotificationPreference::resolveForBusiness($business->id);
+            $businessPref = $resolvedBusinessPrefs[$eventKey];
+
+            if ($businessPref['branch_id'] !== null && $branchId !== null && $businessPref['branch_id'] !== $branchId) {
+                return;
+            }
+
+            $totalUsd = $business->formatUsd((float) $order->total_amount);
+            $totalKhr = number_format((float) $order->total_khr, 0);
+            $methodLabel = e($order->paymentMethodLabel());
+            $tablePart = $this->formatTableLabel($order);
+            $referencePart = $proof->customer_reference ? ("\nRef: <code>" . e($proof->customer_reference) . '</code>') : '';
+            $notePart = $proof->customer_note ? ("\nNote: " . e(Str::limit($proof->customer_note, 120))) : '';
+            $branchPart = $branchName ? ("\nBranch: " . e($branchName)) : '';
+            $baseUrl = QrCodeService::getBaseUrl($business);
+            $reviewUrl = "{$baseUrl}/app/orders/{$order->id}?business={$business->id}";
+            $escapedReviewUrl = e($reviewUrl);
+
+            $summary = "Customer submitted payment proof for order #{$order->order_number} ({$totalUsd}{$tablePart}, {$order->paymentMethodLabel()}).";
+            $actionLine = QrCodeService::isLoopbackUrl($reviewUrl)
+                ? "\nLocal Dashboard (open on PC or set QR_BASE_URL): {$escapedReviewUrl}"
+                : "\n<a href=\"{$escapedReviewUrl}\">Open Payment Settlement in Dashboard</a>";
+
+            $caption = "<b>" . e($business->name) . " — Payment Proof Submitted</b>\n"
+                . "Order: <b>#" . e($order->order_number) . "</b>" . e($tablePart) . "\n"
+                . "Amount: <b>{$totalUsd}</b> ({$totalKhr} ៛)\n"
+                . "Method: {$methodLabel}"
+                . $referencePart
+                . $notePart
+                . $branchPart
+                . $actionLine;
+
+            if ($businessPref['telegram_enabled'] && Schema::hasTable('telegram_connections')) {
+                $connection = TelegramConnection::withoutGlobalScopes()
+                    ->where('business_id', $business->id)
+                    ->first();
+
+                if ($connection && $connection->is_active && $connection->notifications_enabled) {
+                    if ($this->shouldRunImmediatelyInLocalWeb()) {
+                        SendTelegramPaymentProofPhotoJob::dispatchSync(
+                            businessId: $business->id,
+                            proofId: $proof->id,
+                            caption: $caption,
+                            preview: Str::limit($summary, 180),
+                            branchId: $branchId,
+                            reviewUrl: $reviewUrl,
+                        );
+                    } else {
+                        SendTelegramPaymentProofPhotoJob::dispatch(
+                            businessId: $business->id,
+                            proofId: $proof->id,
+                            caption: $caption,
+                            preview: Str::limit($summary, 180),
+                            branchId: $branchId,
+                            reviewUrl: $reviewUrl,
+                        );
+                    }
+                }
+            }
+
+            if (! Schema::hasTable('notifications')) {
+                return;
+            }
+
+            $recipients = $this->resolveRecipients($business, $eventKey, $branchId);
+            $dispatchNow = $this->shouldRunImmediatelyInLocalWeb();
+
+            foreach ($recipients as $recipient) {
+                $userPrefs = NotificationPreference::resolveForBusiness($business->id, $recipient->id);
+                $pref = $userPrefs[$eventKey] ?? $businessPref;
+
+                if ($pref['branch_id'] !== null && $branchId !== null && $pref['branch_id'] !== $branchId) {
+                    continue;
+                }
+
+                $sendInApp = (bool) $pref['in_app_enabled'];
+                $sendEmail = (bool) $pref['email_enabled'] && ! empty($recipient->email);
+
+                if (! $sendInApp && ! $sendEmail) {
+                    continue;
+                }
+
+                $notification = new BusinessEventNotification(
+                    businessId: $business->id,
+                    businessName: $business->name,
+                    eventKey: $eventKey,
+                    title: "Payment Proof Submitted #{$order->order_number}",
+                    message: $summary,
+                    actionUrl: $reviewUrl,
+                    branchId: $branchId,
+                    branchName: $branchName,
+                    sendEmail: $sendEmail,
+                    sendDatabase: $sendInApp,
+                );
+
+                if ($dispatchNow) {
+                    Notification::sendNow($recipient, $notification);
+                } else {
+                    Notification::send($recipient, $notification);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Payment proof notification dispatch skipped: {$e->getMessage()}");
+        }
+    }
+
+    /**
      * Dispatch a reservation lifecycle event without exposing customer contact PII.
      */
     public function notifyReservationEvent(Reservation $reservation, string $eventKey): void
@@ -382,7 +508,8 @@ class BusinessNotificationService
 
         $summary = "Daily summary for {$date}: {$orders} total orders ({$completed} completed, {$cancelled} cancelled), revenue {$revenue}.";
 
-        $telegram = "<b>{$business->name} — Daily Sales Summary ({$date})</b>\n"
+        $escapedBusinessName = e($business->name);
+        $telegram = "<b>{$escapedBusinessName} — Daily Sales Summary ({$date})</b>\n"
             . "Orders: {$orders} ({$completed} completed, {$cancelled} cancelled)\n"
             . "Revenue: {$revenue}";
 

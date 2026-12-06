@@ -49,6 +49,12 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
 
+                if (config('session.driver') === 'database') {
+                    \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                        ->where('user_id', $user->id)
+                        ->delete();
+                }
+
                 app(SecurityActivityService::class)->record($user, 'password_reset', $request);
 
                 event(new PasswordReset($user));

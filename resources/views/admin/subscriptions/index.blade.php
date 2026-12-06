@@ -126,7 +126,10 @@
                                     </form>
 
                                     @if($sub->status === 'active')
-                                        <form method="POST" action="{{ route('admin.subscriptions.update-status', $sub) }}" class="inline" onsubmit="return confirm('Cancel this subscription?');">
+                                        <form method="POST"
+                                              action="{{ route('admin.subscriptions.update-status', $sub) }}"
+                                              class="inline"
+                                              onsubmit="return confirm(@js('Cancel this business subscription immediately?'))">
                                             @csrf
                                             <input type="hidden" name="status" value="cancelled">
                                             <button type="submit" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-600 rounded-lg text-[11px] font-bold transition">
@@ -147,7 +150,9 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-8 text-center text-slate-400">No subscriptions found matching criteria.</td>
+                            <td colspan="7" class="px-6 py-10">
+                                <x-empty-state icon="zap" title="No subscriptions found" description="Try clearing the search or status filter criteria." />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

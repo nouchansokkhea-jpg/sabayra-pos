@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Services\Security\SecurityActivityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,13 +53,14 @@ class SubscriptionController extends Controller
     /**
      * Update subscription status or extend validity.
      */
-    public function updateStatus(Request $request, Subscription $subscription): RedirectResponse
+    public function updateStatus(Request $request, Subscription $subscription, SecurityActivityService $securityActivity): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:active,expired,cancelled,pending'],
             'extend_days' => ['nullable', 'integer', 'min:1', 'max:365'],
         ]);
 
+        $previousStatus = $subscription->status;
         $updateData = ['status' => $validated['status']];
 
         if (!empty($validated['extend_days'])) {
@@ -74,6 +76,20 @@ class SubscriptionController extends Controller
         }
 
         $subscription->update($updateData);
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_subscription_updated',
+            $request,
+            [
+                'subscription_id' => $subscription->id,
+                'business_id' => $subscription->business_id,
+                'previous_status' => $previousStatus,
+                'new_status' => $subscription->status,
+                'extend_days' => $validated['extend_days'] ?? null,
+            ],
+            $subscription->business_id
+        );
 
         if ($subscription->business) {
             $expiresNote = $subscription->expires_at ? ' (expires ' . $subscription->expires_at->format('Y-m-d') . ')' : '';

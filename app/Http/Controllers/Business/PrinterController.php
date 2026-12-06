@@ -52,7 +52,7 @@ class PrinterController extends Controller
             'paper_size' => 'required|in:58mm,80mm,a4',
             'ip_address' => 'nullable|string|max:50',
             'port' => 'nullable|integer',
-            'branch_id' => 'nullable|uuid|exists:business_branches,id',
+            'branch_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'is_default' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
         ]);
@@ -89,7 +89,7 @@ class PrinterController extends Controller
             'paper_size' => 'required|in:58mm,80mm,a4',
             'ip_address' => 'nullable|string|max:50',
             'port' => 'nullable|integer',
-            'branch_id' => 'nullable|uuid|exists:business_branches,id',
+            'branch_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'is_default' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
         ]);

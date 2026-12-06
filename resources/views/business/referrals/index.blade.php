@@ -1,99 +1,142 @@
 <x-business-layout title="Referral Program" heading="Customer Referral Program">
-<div class="space-y-6" x-data="{ addRef: false }">
+<div class="space-y-6" x-data="{ addRef: false }" @keydown.escape.window="addRef = false">
+    <x-page-header
+        title="Word-of-Mouth Advocate Codes"
+        description="Reward loyal customers who refer their friends and colleagues to your business."
+    >
+        <x-slot:actions>
+            <button type="button" @click="addRef = true" class="sb-btn-primary">
+                <x-icon name="plus" size="sm" />
+                <span>Generate Referral Code</span>
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
-    @if (session('status'))
-        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-            {{ session('status') }}
+    <!-- Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sb-card p-5 flex items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Registered Advocates</span>
+                <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{{ $stats['total_advocates'] }}</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0">
+                <x-icon name="users" size="md" />
+            </div>
+        </div>
+        <div class="sb-card p-5 flex items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Referrals Completed</span>
+                <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['total_referrals_completed'] }}</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <x-icon name="gift" size="md" />
+            </div>
+        </div>
+    </div>
+
+    @if ($referrals->isEmpty())
+        <x-empty-state
+            icon="gift"
+            title="No active referral codes created"
+            description="Create a referral advocate code for top fans or influencers to track new guest redemptions."
+        >
+            <button type="button" @click="addRef = true" class="sb-btn-primary">
+                <x-icon name="plus" size="sm" />
+                <span>Generate First Code</span>
+            </button>
+        </x-empty-state>
+    @else
+        <!-- Mobile Card List -->
+        <div class="grid grid-cols-1 gap-3 md:hidden">
+            @foreach ($referrals as $r)
+                <div class="sb-card p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900 dark:text-white">{{ $r->referrer_name }}</span>
+                        <span class="font-mono font-extrabold text-xs text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 rounded-lg border border-brand-200 dark:border-brand-500/30">{{ $r->referral_code }}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">{{ $r->reward_description }}</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/70 text-xs">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $r->times_used }} times redeemed</span>
+                        <form method="POST" action="{{ route('business.referrals.destroy', $r) }}"
+                              onsubmit="return confirm(@js('Delete code ' . $r->referral_code . '?'))">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="font-semibold text-rose-600 dark:text-rose-400">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block sb-table-wrap">
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/70">
+                        <tr>
+                            <th class="sb-th">Advocate Name</th>
+                            <th class="sb-th">Referral Code</th>
+                            <th class="sb-th">Reward</th>
+                            <th class="sb-th">Times Redeemed</th>
+                            <th class="sb-th text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        @foreach ($referrals as $r)
+                            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
+                                <td class="sb-td font-semibold text-slate-900 dark:text-white">{{ $r->referrer_name }}</td>
+                                <td class="sb-td font-mono font-bold text-brand-600 dark:text-brand-400 whitespace-nowrap">{{ $r->referral_code }}</td>
+                                <td class="sb-td text-slate-700 dark:text-slate-300">{{ $r->reward_description }}</td>
+                                <td class="sb-td font-semibold whitespace-nowrap">{{ $r->times_used }} times</td>
+                                <td class="sb-td text-right whitespace-nowrap">
+                                    <form method="POST" action="{{ route('business.referrals.destroy', $r) }}" class="inline"
+                                          onsubmit="return confirm(@js('Delete code ' . $r->referral_code . '?'))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 
-    <!-- Referral Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">Registered Advocates</span>
-            <p class="text-2xl font-black text-gray-900 dark:text-white mt-1">{{ $stats['total_advocates'] }}</p>
-        </div>
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">Referrals Completed</span>
-            <p class="text-2xl font-black text-emerald-600 mt-1">{{ $stats['total_referrals_completed'] }}</p>
-        </div>
-    </div>
-
-    <div class="p-4 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Word-of-Mouth Advocate Codes</h3>
-            <p class="text-xs text-slate-400">Reward loyal customers who bring their friends and colleagues to your store.</p>
-        </div>
-        <button @click="addRef = true" class="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-xs transition shrink-0">
-            + Generate Referral Code
-        </button>
-    </div>
-
-    <!-- Referral Codes Table -->
-    <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="min-w-[600px] w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700/60 text-slate-500 uppercase tracking-wider text-[10px]">
-                    <tr>
-                        <th class="p-4">Advocate Name</th>
-                        <th class="p-4">Referral Code</th>
-                        <th class="p-4">Reward</th>
-                        <th class="p-4">Times Redeemed</th>
-                        <th class="p-4 text-right">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60">
-                    @forelse ($referrals as $r)
-                        <tr>
-                            <td class="p-4 font-bold text-gray-900 dark:text-white">{{ $r->referrer_name }}</td>
-                            <td class="p-4 font-mono font-black text-orange-500 whitespace-nowrap">{{ $r->referral_code }}</td>
-                            <td class="p-4">{{ $r->reward_description }}</td>
-                            <td class="p-4 font-bold whitespace-nowrap">{{ $r->times_used }} times</td>
-                            <td class="p-4 text-right whitespace-nowrap">
-                                <form method="POST" action="{{ route('business.referrals.destroy', $r) }}" onsubmit="return confirm('Delete code?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:text-red-600 font-bold text-xs">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="p-10 text-center text-slate-400">No active referral advocate codes created.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
     <!-- Modal -->
-    <div x-show="addRef" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-gray-900/80 p-3 sm:p-4" style="display: none;">
-        <div @click.away="addRef = false" class="bg-white dark:bg-gray-800 rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-5 sm:p-6 border border-gray-700 shadow-2xl">
-            <h3 class="text-base font-black text-gray-900 dark:text-white">Create Referral Code</h3>
+    <div x-show="addRef" x-cloak role="dialog" aria-modal="true" aria-label="Create Referral Code"
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-4">
+        <div @click.outside="addRef = false" class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-6 border border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Create Referral Code</h3>
+                <button type="button" @click="addRef = false" aria-label="Close modal" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg">
+                    <x-icon name="x" size="md" />
+                </button>
+            </div>
 
-            <form method="POST" action="{{ route('business.referrals.store') }}" class="mt-4 space-y-3 text-xs">
+            <form method="POST" action="{{ route('business.referrals.store') }}" class="mt-4 space-y-4">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-500 mb-1">Advocate / Customer Name</label>
-                    <input type="text" name="referrer_name" required placeholder="e.g. Sreysros Meng" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
+                    <label for="ref_name" class="sb-label">Advocate / Customer Name <span class="text-rose-500">*</span></label>
+                    <input id="ref_name" type="text" name="referrer_name" required placeholder="e.g. Sreysros Meng" class="sb-input" />
+                    <x-input-error :messages="$errors->get('referrer_name')" />
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-500 mb-1">Phone Number</label>
-                    <input type="text" name="referrer_phone" placeholder="012 555 777" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
+                    <label for="ref_phone" class="sb-label">Phone Number</label>
+                    <input id="ref_phone" type="tel" name="referrer_phone" placeholder="012 555 777" class="sb-input font-mono" />
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-500 mb-1">Advocate Reward Description</label>
-                    <input type="text" name="reward_description" value="$2 Off for Both Diner & Advocate" required class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-2.5 text-xs text-gray-900 dark:text-white" />
+                    <label for="ref_reward" class="sb-label">Advocate Reward Description <span class="text-rose-500">*</span></label>
+                    <input id="ref_reward" type="text" name="reward_description" value="$2 Off for Both Diner & Advocate" required class="sb-input" />
                 </div>
 
-                <div class="mt-5 pt-3 border-t border-gray-100 dark:border-gray-700/60 flex justify-end gap-2">
-                    <button type="button" @click="addRef = false" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold">Cancel</button>
-                    <button type="submit" class="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-xs">Generate</button>
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2.5">
+                    <button type="button" @click="addRef = false" class="sb-btn-secondary">Cancel</button>
+                    <button type="submit" class="sb-btn-primary">Generate</button>
                 </div>
             </form>
         </div>
     </div>
-
 </div>
 </x-business-layout>

@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PublicBookingController extends Controller
 {
@@ -38,8 +38,8 @@ class PublicBookingController extends Controller
 
         $validated = $request->validate([
             'date' => ['required', 'date', 'after_or_equal:today'],
-            'service_id' => ['nullable', 'exists:products,id'],
-            'staff_id' => ['nullable', 'exists:business_members,id'],
+            'service_id' => ['nullable', 'string', Rule::exists('products', 'id')->where('business_id', $business->id)],
+            'staff_id' => ['nullable', 'string', Rule::exists('business_members', 'id')->where('business_id', $business->id)],
         ]);
 
         $date = Carbon::parse($validated['date']);
@@ -119,8 +119,8 @@ class PublicBookingController extends Controller
             'customer_name' => ['required', 'string', 'max:150'],
             'customer_phone' => ['required', 'string', 'max:50'],
             'customer_email' => ['nullable', 'email', 'max:255'],
-            'service_product_id' => ['required', 'exists:products,id'],
-            'staff_member_id' => ['nullable', 'exists:business_members,id'],
+            'service_product_id' => ['required', 'string', Rule::exists('products', 'id')->where('business_id', $business->id)],
+            'staff_member_id' => ['nullable', 'string', Rule::exists('business_members', 'id')->where('business_id', $business->id)],
             'reservation_date' => ['required', 'date', 'after_or_equal:today'],
             'reservation_time' => ['required', 'date_format:H:i'],
             'special_requests' => ['nullable', 'string', 'max:1000'],
@@ -185,7 +185,7 @@ class PublicBookingController extends Controller
                     ['name' => $validated['customer_name'], 'email' => $validated['customer_email'] ?? null]
                 );
 
-                $bookingCode = 'BK-' . now()->format('ymd') . '-' . strtoupper(Str::random(4));
+                $bookingCode = $this->generateUniqueBookingCode($business->id);
 
                 return Reservation::create([
                     'business_id' => $business->id,
@@ -245,6 +245,26 @@ class PublicBookingController extends Controller
             ->firstOrFail();
 
         return view('public.booking-status', compact('business', 'reservation'));
+    }
+
+    /**
+     * Generate an unguessable booking code (10 CSPRNG chars from a 31-symbol alphabet, ~49 bits of entropy).
+     */
+    private function generateUniqueBookingCode(string $businessId): string
+    {
+        $alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $maxIndex = strlen($alphabet) - 1;
+
+        do {
+            $suffix = '';
+            for ($i = 0; $i < 10; $i++) {
+                $suffix .= $alphabet[random_int(0, $maxIndex)];
+            }
+
+            $code = 'BK-' . now()->format('ymd') . '-' . $suffix;
+        } while (Reservation::withoutGlobalScopes()->where('business_id', $businessId)->where('booking_code', $code)->exists());
+
+        return $code;
     }
 
     private function resolveActiveBusiness(string $business_slug): Business

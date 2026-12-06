@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderCheckoutController extends Controller
@@ -69,12 +70,13 @@ class OrderCheckoutController extends Controller
                 'scheduled_for' => ['nullable', 'date'],
                 'payment_method' => ['required', 'string', 'in:cash,cod,khqr,bakong_khqr,aba_payway,bank_transfer,static_qr,card'],
                 'notes' => ['nullable', 'string', 'max:500'],
-                'items' => ['required', 'array', 'min:1'],
-                'items.*.product_id' => ['required', 'exists:products,id'],
-                'items.*.variant_id' => ['nullable', 'exists:product_variants,id'],
-                'items.*.addons' => ['nullable', 'array'],
-                'items.*.addons.*' => ['exists:product_addons,id'],
-                'items.*.options' => ['nullable', 'array'],
+                'items' => ['required', 'array', 'min:1', 'max:100'],
+                'items.*.product_id' => ['required', 'string', Rule::exists('products', 'id')->where('business_id', $business->id)],
+                'items.*.variant_id' => ['nullable', 'string'],
+                'items.*.addons' => ['nullable', 'array', 'max:20'],
+                'items.*.addons.*' => ['string', Rule::exists('product_addons', 'id')->where('business_id', $business->id)],
+                'items.*.options' => ['nullable', 'array', 'max:10'],
+                'items.*.options.*' => ['nullable', 'string', 'max:100'],
                 'items.*.quantity' => ['required', 'numeric', 'min:1', 'max:100'],
                 'items.*.notes' => ['nullable', 'string', 'max:255'],
             ]);
@@ -134,11 +136,24 @@ class OrderCheckoutController extends Controller
                 $preparedItems = [];
 
                 foreach ($validated['items'] as $itemData) {
-                    $product = Product::where('business_id', $business->id)->findOrFail($itemData['product_id']);
+                    $product = Product::where('business_id', $business->id)
+                        ->where('is_available', true)
+                        ->lockForUpdate()
+                        ->find($itemData['product_id']);
+
+                    if (! $product) {
+                        throw new \RuntimeException('One of the items in your cart is no longer available.');
+                    }
+
                     $quantity = (float) $itemData['quantity'];
+
+                    if ($product->track_inventory && (float) $product->stock_quantity < $quantity) {
+                        throw new \RuntimeException("Sorry, only " . max(0, (int) $product->stock_quantity) . " left in stock for {$product->name_en}.");
+                    }
 
                     $unitPrice = (float) $product->effective_price;
                     $variantName = null;
+                    $variant = null;
 
                     if (! empty($itemData['variant_id'])) {
                         $variant = ProductVariant::where('product_id', $product->id)->find($itemData['variant_id']);
@@ -148,14 +163,16 @@ class OrderCheckoutController extends Controller
                         }
                     }
 
+                    // Never allow negative price adjustments to produce a negative or credit line.
+                    $unitPrice = max(0.00, $unitPrice);
                     $itemSubtotal = $unitPrice * $quantity;
                     $itemAddons = [];
 
                     if (! empty($itemData['addons'])) {
-                        foreach ($itemData['addons'] as $addonId) {
+                        foreach (array_unique(array_map('strval', $itemData['addons'])) as $addonId) {
                             $addon = ProductAddon::where('business_id', $business->id)->find($addonId);
                             if ($addon) {
-                                $addonPrice = (float) $addon->price;
+                                $addonPrice = max(0.00, (float) $addon->price);
                                 $itemSubtotal += ($addonPrice * $quantity);
                                 $itemAddons[] = [
                                     'addon_id' => $addon->id,
@@ -167,11 +184,13 @@ class OrderCheckoutController extends Controller
                         }
                     }
 
-                    $options = is_array($itemData['options'] ?? null) ? $itemData['options'] : [];
+                    $rawOptions = is_array($itemData['options'] ?? null) ? $itemData['options'] : [];
+                    $options = [];
                     $optParts = [];
                     foreach (['temp', 'sugar', 'ice', 'size', 'color'] as $ok) {
-                        if (! empty($options[$ok])) {
-                            $optParts[] = (string) $options[$ok];
+                        if (isset($rawOptions[$ok]) && is_scalar($rawOptions[$ok]) && trim((string) $rawOptions[$ok]) !== '') {
+                            $options[$ok] = Str::limit(trim(strip_tags((string) $rawOptions[$ok])), 100, '');
+                            $optParts[] = $options[$ok];
                         }
                     }
                     $noteStr = trim((string) ($itemData['notes'] ?? ''));
@@ -184,7 +203,7 @@ class OrderCheckoutController extends Controller
 
                     $preparedItems[] = [
                         'product' => $product,
-                        'variant_id' => $itemData['variant_id'] ?? null,
+                        'variant_id' => $variant?->id,
                         'product_name' => $product->name_en,
                         'variant_name' => $variantName,
                         'unit_price' => $unitPrice,
@@ -195,11 +214,8 @@ class OrderCheckoutController extends Controller
                         'addons' => $itemAddons,
                     ];
 
-                    if (! empty($itemData['variant_id'])) {
-                        $decVariant = ProductVariant::where('product_id', $product->id)->find($itemData['variant_id']);
-                        if ($decVariant && (float) $decVariant->stock_quantity > 0) {
-                            $decVariant->decrement('stock_quantity', min($quantity, (float) $decVariant->stock_quantity));
-                        }
+                    if ($variant && (float) $variant->stock_quantity > 0) {
+                        $variant->decrement('stock_quantity', min($quantity, (float) $variant->stock_quantity));
                     }
 
                     if ($product->track_inventory) {
@@ -311,17 +327,26 @@ class OrderCheckoutController extends Controller
                 'success' => false,
                 'error' => collect($e->errors())->flatten()->first() ?? 'Invalid input data.',
             ], 422);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'This store or item is not available.',
+            ], 404);
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
                 'error' => $e->getMessage(),
             ], 422);
         } catch (\Throwable $e) {
-            Log::error('Order checkout error: ' . $e->getMessage());
+            Log::error('Order checkout error', [
+                'business_slug' => Str::limit($business_slug, 100),
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'success' => false,
-                'error' => 'Order processing failed: ' . $e->getMessage(),
+                'error' => 'Unable to process your order right now. Please try again.',
             ], 500);
         }
     }

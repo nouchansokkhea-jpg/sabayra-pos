@@ -185,7 +185,9 @@ class PublicMenuController extends Controller
         $business = Business::where(function ($query) use ($business_slug, $decodedSlug) {
             $query->where('slug', $business_slug)
                 ->orWhere('slug', $decodedSlug);
-        })->firstOrFail();
+        })
+            ->where('status', 'active')
+            ->firstOrFail();
         TenantContext::set($business);
 
         $order = Order::where('business_id', $business->id)

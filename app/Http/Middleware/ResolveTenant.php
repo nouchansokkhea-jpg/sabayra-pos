@@ -22,6 +22,9 @@ class ResolveTenant
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Prevent any stale tenant leakage across requests in long-lived workers
+        TenantContext::clear();
+
         $business = null;
 
         // 1. Resolve from route parameter if present ({business_slug} or {business})
@@ -42,18 +45,35 @@ class ResolveTenant
             }
         }
 
-        // 2. Resolve from authenticated session for /app routes
+        // 2. Resolve from authenticated session (or authorized deep-link ?business= selector) for /app routes
         $user = $request->user();
         if (!$business && $user) {
-            $activeBusinessId = session('active_business_id');
-
-            if ($activeBusinessId && is_string($activeBusinessId) && Str::isUuid($activeBusinessId)) {
-                $business = Business::find($activeBusinessId);
+            $requestedBusinessId = $request->is('app*') ? $request->query('business') : null;
+            if (is_string($requestedBusinessId) && Str::isUuid($requestedBusinessId)) {
+                $requestedCandidate = Business::find($requestedBusinessId);
+                if ($requestedCandidate && $user->belongsToBusiness($requestedCandidate)) {
+                    $business = $requestedCandidate;
+                    session(['active_business_id' => $business->id]);
+                }
             }
 
-            // Fallback to first business owned or joined by the user
+            $activeBusinessId = session('active_business_id');
+
+            if (!$business && $activeBusinessId && is_string($activeBusinessId) && Str::isUuid($activeBusinessId)) {
+                $candidate = Business::find($activeBusinessId);
+                if ($candidate && $user->belongsToBusiness($candidate)) {
+                    $business = $candidate;
+                } else {
+                    session()->forget('active_business_id');
+                }
+            }
+
+            // Fallback to first active business owned or joined by the user (or suspended owned business so clear 403 renders)
             if (!$business) {
-                $business = $user->ownedBusinesses()->first() ?? $user->businesses()->first();
+                $business = $user->ownedBusinesses()->where('status', '!=', 'suspended')->first()
+                    ?? $user->businesses()->where('businesses.status', '!=', 'suspended')->first()
+                    ?? $user->ownedBusinesses()->first()
+                    ?? $user->businesses()->first();
                 if ($business) {
                     session(['active_business_id' => $business->id]);
                 }
@@ -65,10 +85,25 @@ class ResolveTenant
             }
         }
 
-        // 3. Authorization check if business is resolved & user is logged in
+        // 3. Authorization & suspension check if business is resolved
         if ($business) {
-            if ($user && !$user->belongsToBusiness($business) && !$request->is('menu*') && !$request->routeIs('public.*')) {
+            $isPublicRoute = $request->is('menu*') || $request->routeIs('public.*');
+
+            if ($isPublicRoute && $business->status === 'suspended') {
+                abort(404, 'Business not found.');
+            }
+
+            if ($user && !$user->belongsToBusiness($business) && !$isPublicRoute) {
                 abort(403, 'Unauthorized access to this business workspace.');
+            }
+
+            if (
+                !$isPublicRoute
+                && $business->status === 'suspended'
+                && (!$user || !$user->isSuperAdmin())
+                && !$request->routeIs('business.create', 'business.store', 'business.switch', 'logout')
+            ) {
+                abort(403, 'This business workspace has been suspended by platform administration.');
             }
 
             TenantContext::set($business);
@@ -104,5 +139,15 @@ class ResolveTenant
         }
 
         return $next($request);
+    }
+
+    /**
+     * Clear static tenant state after response dispatch in non-test worker runtimes.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        if (! app()->runningUnitTests()) {
+            TenantContext::clear();
+        }
     }
 }

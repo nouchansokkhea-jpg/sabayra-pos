@@ -37,7 +37,7 @@ class DeliveryZoneController extends Controller
             'min_order_amount' => 'required|numeric|min:0',
             'free_delivery_threshold' => 'nullable|numeric|min:0',
             'estimated_delivery_minutes' => 'required|integer|min:5|max:180',
-            'branch_id' => 'nullable|uuid|exists:business_branches,id',
+            'branch_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'is_active' => 'nullable|boolean',
         ]);
 

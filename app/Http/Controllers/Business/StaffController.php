@@ -77,21 +77,26 @@ class StaffController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'role' => ['required', 'string', 'in:manager,cashier,waiter,kitchen,inventory'],
-            'branch_id' => ['nullable', 'exists:business_branches,id'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
+            'password' => ['nullable', 'string', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
+
+        // Prevent non-owner managers from creating peer manager accounts
+        if ($currentUserRole === 'manager' && !$currentUser->isSuperAdmin() && !$currentUser->isOwnerOf($business) && $validated['role'] === 'manager') {
+            abort(403, 'Only the primary business owner can assign the manager role.');
+        }
 
         // Find or create the user account
         $user = User::where('email', $validated['email'])->first();
 
         if (!$user) {
-            $user = User::create([
+            $user = new User([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'],
-                'password' => Hash::make($validated['password'] ?? Str::random(12)),
-                'status' => 'active',
+                'password' => Hash::make($validated['password'] ?? Str::random(16)),
             ]);
+            $user->forceFill(['status' => 'active'])->save();
         }
 
         // Prevent assigning staff roles to the business owner
@@ -150,9 +155,18 @@ class StaffController extends Controller
 
         $validated = $request->validate([
             'role' => ['required', 'string', 'in:manager,cashier,waiter,kitchen,inventory'],
-            'branch_id' => ['nullable', 'exists:business_branches,id'],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'is_active' => ['nullable', 'boolean'],
         ]);
+
+        if (
+            $currentUserRole === 'manager'
+            && !$currentUser->isSuperAdmin()
+            && !$currentUser->isOwnerOf($business)
+            && ($member->role === 'manager' || $validated['role'] === 'manager')
+        ) {
+            abort(403, 'Only the primary business owner can modify manager accounts.');
+        }
 
         if ($request->has('is_active')) {
             $validated['is_active'] = $request->boolean('is_active');

@@ -119,7 +119,10 @@ class TwoFactorAuthenticationService
             if ($expected !== '' && hash_equals($expected, $normalized)) {
                 if ($replayProtectUser instanceof User) {
                     $replayKey = "sabayra_totp_used:{$replayProtectUser->id}:" . sha1($normalized);
-                    Cache::put($replayKey, true, now()->addSeconds(self::PERIOD_SECONDS * ($window + 1)));
+                    $ttlSeconds = self::PERIOD_SECONDS * ((2 * $window) + 2);
+                    if (! Cache::add($replayKey, true, now()->addSeconds($ttlSeconds))) {
+                        return false;
+                    }
                 }
 
                 return true;
@@ -195,6 +198,14 @@ class TwoFactorAuthenticationService
                 'two_factor_confirmed_at' => null,
                 'two_factor_recovery_codes' => null,
             ])->save();
+
+            SecurityLog::create([
+                'user_id' => $user->id,
+                'business_id' => TenantContext::get()?->id,
+                'event_type' => '2fa_setup_cancelled',
+                'ip_address' => request()?->ip(),
+                'user_agent' => request()?->userAgent(),
+            ]);
         }
     }
 
@@ -227,7 +238,12 @@ class TwoFactorAuthenticationService
             'two_factor_enabled' => true,
             'two_factor_confirmed_at' => now(),
             'two_factor_recovery_codes' => $hashedCodes,
+            'remember_token' => Str::random(60),
         ])->save();
+
+        if (request()) {
+            app(SessionManagementService::class)->revokeOtherSessions($user, request());
+        }
 
         SecurityLog::create([
             'user_id' => $user->id,
@@ -369,7 +385,12 @@ class TwoFactorAuthenticationService
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_recovery_codes' => null,
+            'remember_token' => Str::random(60),
         ])->save();
+
+        if (request()) {
+            app(SessionManagementService::class)->revokeOtherSessions($user, request());
+        }
 
         SecurityLog::create([
             'user_id' => $user->id,

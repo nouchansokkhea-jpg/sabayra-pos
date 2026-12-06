@@ -33,7 +33,7 @@
             @endif
             <div class="flex justify-between gap-3">
                 <span class="text-gray-500 dark:text-gray-400 shrink-0">Customer</span>
-                <span class="font-bold text-gray-900 dark:text-white text-right break-words">{{ $reservation->customer_name }} ({{ $reservation->customer_phone }})</span>
+                <span class="font-bold text-gray-900 dark:text-white text-right break-words">{{ $reservation->customer_name }} (•••{{ substr((string) $reservation->customer_phone, -3) }})</span>
             </div>
             @if ($reservation->price_usd)
                 <div class="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-700">

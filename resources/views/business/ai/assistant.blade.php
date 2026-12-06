@@ -37,15 +37,19 @@
 
                     <div class="space-y-1.5 max-h-64 overflow-y-auto">
                         @forelse($conversations as $conv)
-                            <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs transition {{ ($activeConversation?->id === $conv->id) ? 'bg-[#0F1E3A] text-white font-bold' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 dark:bg-gray-900/60 dark:text-gray-200 dark:hover:bg-gray-900' }}">
+                            <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs transition {{ ($activeConversation?->id === $conv->id) ? 'bg-navy-950 text-white font-bold' : 'bg-slate-50 text-slate-800 hover:bg-slate-100 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-900' }}">
                                 <a href="{{ route('business.ai.assistant', ['conversation' => $conv->id]) }}" class="truncate flex-1">
-                                    <span class="block truncate">{{ $conv->title }}</span>
+                                    <span class="block truncate font-khmer">{{ $conv->title }}</span>
                                     <span class="text-[10px] opacity-75">{{ $conv->last_message_at?->diffForHumans() }}</span>
                                 </a>
-                                <form method="POST" action="{{ route('business.ai.assistant.destroy', $conv) }}" onsubmit="return confirm('Delete this conversation?')">
+                                <form method="POST"
+                                      action="{{ route('business.ai.assistant.destroy', $conv) }}"
+                                      onsubmit="return confirm(@js('Delete this AI assistant conversation?'))">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-[11px] opacity-60 hover:opacity-100 hover:text-rose-400 px-1 cursor-pointer" title="Delete chat">&times;</button>
+                                    <button type="submit" class="p-1 opacity-70 hover:opacity-100 hover:text-rose-400 cursor-pointer" title="Delete chat" aria-label="Delete chat">
+                                        <x-icon name="x" size="xs" />
+                                    </button>
                                 </form>
                             </div>
                         @empty
@@ -60,9 +64,9 @@
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Quick Business Prompts</h3>
                     <div class="flex flex-wrap gap-2">
                         @foreach($quickPrompts as $qp)
-                            <button type="button"
+                                    <button type="button"
                                     @click="usePrompt({{ \Illuminate\Support\Js::from($qp['prompt']) }})"
-                                    class="text-left rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-orange-400 hover:bg-orange-50 dark:border-gray-700 dark:bg-gray-900/60 dark:text-gray-200 dark:hover:border-orange-500/60 dark:hover:bg-gray-900 transition cursor-pointer">
+                                    class="font-khmer text-left rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-brand-400 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-brand-500/60 dark:hover:bg-slate-900 transition cursor-pointer">
                                 {{ $qp['label'] }}
                             </button>
                         @endforeach
@@ -100,10 +104,13 @@
                     <template x-for="msg in messages" :key="msg.id">
                         <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
                             <div :class="msg.role === 'user'
-                                ? 'max-w-[85%] rounded-2xl bg-[#0F1E3A] text-white px-4 py-3 text-sm shadow-xs'
-                                : 'max-w-[90%] rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-100'">
+                                ? 'max-w-[85%] rounded-2xl bg-navy-950 text-white px-4 py-3 text-sm shadow-xs font-khmer'
+                                : 'max-w-[90%] rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 font-khmer'">
                                 <div class="flex items-center gap-2 mb-1 text-[10px] font-bold uppercase tracking-wider opacity-75">
-                                    <span x-text="msg.role === 'user' ? 'You' : '✨ SABAYRA AI'"></span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <x-icon x-show="msg.role !== 'user'" name="sparkles" size="xs" />
+                                        <span x-text="msg.role === 'user' ? 'You' : 'SABAYRA AI'"></span>
+                                    </span>
                                     <template x-if="msg.role === 'assistant' && msg.model">
                                         <span x-text="'· ' + msg.model"></span>
                                     </template>

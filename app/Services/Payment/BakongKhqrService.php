@@ -69,6 +69,18 @@ class BakongKhqrService
         }
 
         $baseUrl = PlatformSetting::resolveBakongApiBaseUrl();
+        if (! $this->isTrustedBaseUrl($baseUrl)) {
+            $message = 'Not Verified: The configured NBC Bakong Open API host is not on the official allowlist.';
+            $config->forceFill([
+                'bakong_account_id' => $cleanAccountId,
+                'bakong_verified' => false,
+                'bakong_verified_at' => null,
+                'bakong_verification_status' => 'error',
+                'bakong_verification_message' => $message,
+            ])->save();
+
+            return ['ok' => false, 'verified' => false, 'status' => 'error', 'message' => $message];
+        }
 
         try {
             $response = $this->httpClient($apiToken)->post("{$baseUrl}/v1/check_bakong_account", [
@@ -91,7 +103,7 @@ class BakongKhqrService
             }
 
             $apiMsg = is_array($json) ? (string) ($json['responseMessage'] ?? 'Account could not be verified.') : ('NBC Bakong API returned HTTP ' . $response->status());
-            $safeMsg = "Not Verified: {$apiMsg}";
+            $safeMsg = $this->sanitizeError("Not Verified: {$apiMsg}", $apiToken);
 
             $config->forceFill([
                 'bakong_account_id' => $cleanAccountId,
@@ -103,7 +115,7 @@ class BakongKhqrService
 
             return ['ok' => false, 'verified' => false, 'status' => 'failed', 'message' => $safeMsg];
         } catch (\Throwable $e) {
-            $safeMsg = 'Not Verified: Could not reach NBC Bakong Open API (' . Str::limit($e->getMessage(), 200) . ').';
+            $safeMsg = $this->sanitizeError('Not Verified: Could not reach NBC Bakong Open API (' . Str::limit($e->getMessage(), 200) . ').', $apiToken);
             $config->forceFill([
                 'bakong_account_id' => $cleanAccountId,
                 'bakong_verified' => false,
@@ -198,6 +210,14 @@ class BakongKhqrService
         }
 
         $baseUrl = PlatformSetting::resolveBakongApiBaseUrl();
+        if (! $this->isTrustedBaseUrl($baseUrl)) {
+            return [
+                'ok' => false,
+                'paid' => false,
+                'status' => $transaction->status,
+                'message' => 'The configured NBC Bakong Open API host is not on the official allowlist.',
+            ];
+        }
 
         try {
             $response = $this->httpClient($apiToken)->post("{$baseUrl}/v1/check_transaction_by_md5", [
@@ -223,15 +243,29 @@ class BakongKhqrService
                     ];
                 }
 
-                // Prevent replay / duplicate hash confirmation across different orders
-                $duplicateExists = PaymentTransaction::withoutGlobalScopes()
-                    ->where('gateway', 'bakong_khqr')
-                    ->where('external_transaction_id', $txHash)
-                    ->where('id', '!=', $transaction->id)
-                    ->where('status', 'paid')
-                    ->exists();
+                // When NBC reports the receiving account, it must match the merchant account that issued this KHQR.
+                $toAccountId = strtolower(trim((string) ($txData['toAccountId'] ?? '')));
+                if ($toAccountId !== '') {
+                    $merchantAccount = strtolower(trim((string) (BusinessPaymentConfig::withoutGlobalScopes()
+                        ->where('business_id', $transaction->business_id)
+                        ->value('bakong_account_id') ?? '')));
 
-                if ($duplicateExists) {
+                    if ($merchantAccount === '' || ! hash_equals($merchantAccount, $toAccountId)) {
+                        return [
+                            'ok' => false,
+                            'paid' => false,
+                            'status' => 'failed',
+                            'message' => 'Bakong transaction was not paid to this merchant account.',
+                        ];
+                    }
+                }
+
+                if (! $this->markTransactionPaidAtomically($transaction, $txHash, $json)) {
+                    $fresh = $transaction->fresh();
+                    if ($fresh && $fresh->status === 'paid') {
+                        return ['ok' => true, 'paid' => true, 'status' => 'paid', 'message' => 'Bakong KHQR payment already confirmed.'];
+                    }
+
                     return [
                         'ok' => false,
                         'paid' => false,
@@ -239,8 +273,6 @@ class BakongKhqrService
                         'message' => 'Duplicate Bakong transaction hash rejected.',
                     ];
                 }
-
-                $this->markTransactionPaidAtomically($transaction, $txHash, $json);
 
                 return ['ok' => true, 'paid' => true, 'status' => 'paid', 'message' => 'Bakong KHQR payment verified and confirmed.'];
             }
@@ -259,7 +291,7 @@ class BakongKhqrService
                 'message' => (string) ($json['responseMessage'] ?? 'Awaiting Bakong transfer confirmation.'),
             ];
         } catch (\Throwable $e) {
-            Log::warning('Bakong check_transaction_by_md5 failed', ['tx_id' => $transaction->id, 'error' => $e->getMessage()]);
+            Log::warning('Bakong check_transaction_by_md5 failed', ['tx_id' => $transaction->id, 'error' => $this->sanitizeError($e->getMessage(), $apiToken)]);
 
             return [
                 'ok' => false,
@@ -286,6 +318,21 @@ class BakongKhqrService
                 return false;
             }
 
+            // Replay protection: the same NBC transaction hash can settle only one KHQR transaction.
+            $duplicateExists = PaymentTransaction::withoutGlobalScopes()
+                ->where('gateway', 'bakong_khqr')
+                ->where('external_transaction_id', $externalHash)
+                ->where('id', '!=', $locked->id)
+                ->where('status', 'paid')
+                ->lockForUpdate()
+                ->exists();
+
+            if ($duplicateExists) {
+                Log::warning('Duplicate Bakong transaction hash rejected', ['tx_id' => $locked->id]);
+
+                return false;
+            }
+
             $now = now();
             $locked->update([
                 'status' => 'paid',
@@ -295,7 +342,9 @@ class BakongKhqrService
             ]);
 
             $order = Order::withoutGlobalScopes()->whereKey($locked->order_id)->lockForUpdate()->first();
-            if ($order && $order->payment_status !== 'paid') {
+            if ($order && $order->status === 'cancelled') {
+                Log::warning('Bakong payment received for cancelled order; manual refund review required.', ['order_id' => $order->id]);
+            } elseif ($order && $order->payment_status !== 'paid') {
                 $order->update([
                     'payment_status' => 'paid',
                     'payment_method' => 'khqr',
@@ -331,12 +380,42 @@ class BakongKhqrService
     {
         $client = Http::withToken($apiToken)
             ->timeout(12)
-            ->acceptJson();
+            ->acceptJson()
+            ->withOptions(['allow_redirects' => false]);
 
-        if (! (bool) config('services.bakong.verify_ssl', true)) {
+        if (! app()->isProduction() && ! (bool) config('services.bakong.verify_ssl', true)) {
             $client = $client->withoutVerifying();
         }
 
         return $client;
+    }
+
+    /**
+     * Only send the platform Bearer token to HTTPS hosts on the official NBC allowlist (SSRF / token exfiltration guard).
+     */
+    public function isTrustedBaseUrl(string $baseUrl): bool
+    {
+        $parts = parse_url($baseUrl);
+        if (! is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
+            return false;
+        }
+
+        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
+            return false;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $allowedHosts = array_map('strtolower', (array) config('security.allowed_bakong_hosts', []));
+
+        return $host !== '' && in_array($host, $allowedHosts, true);
+    }
+
+    private function sanitizeError(string $message, ?string $apiToken = null): string
+    {
+        if ($apiToken !== null && $apiToken !== '') {
+            $message = str_replace($apiToken, '[REDACTED_TOKEN]', $message);
+        }
+
+        return (string) preg_replace('/Bearer\s+[A-Za-z0-9._\-]+/i', 'Bearer [REDACTED_TOKEN]', $message);
     }
 }

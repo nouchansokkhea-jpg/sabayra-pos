@@ -21,15 +21,7 @@ class User extends Authenticatable
         'password',
         'phone',
         'avatar_url',
-        'is_super_admin',
-        'status',
         'preferred_locale',
-        'two_factor_enabled',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
-        'two_factor_confirmed_at',
-        'last_login_at',
-        'failed_login_attempts',
     ];
 
     protected $hidden = [
@@ -96,19 +88,20 @@ class User extends Authenticatable
     }
 
     /**
-     * All business membership links for this user.
+     * All business membership links for this user (unscoped across tenants).
      */
     public function businessMemberships(): HasMany
     {
-        return $this->hasMany(BusinessMember::class, 'user_id');
+        return $this->hasMany(BusinessMember::class, 'user_id')->withoutGlobalScopes();
     }
 
     /**
-     * All businesses where this user is an active member or owner.
+     * All active businesses where this user is an active member or owner.
      */
     public function businesses(): BelongsToMany
     {
         return $this->belongsToMany(Business::class, 'business_members', 'user_id', 'business_id')
+            ->wherePivot('is_active', true)
             ->withPivot(['role', 'branch_id', 'is_active', 'joined_at'])
             ->withTimestamps();
     }
@@ -172,17 +165,51 @@ class User extends Authenticatable
 
     /**
      * Determine whether the user is authorized to manage business-level settings.
+     * Evaluated strictly per business without global Spatie role fallbacks.
      */
     public function canManageBusinessSettings(Business|string $business): bool
     {
+        if ($this->status !== null && $this->status !== 'active') {
+            return false;
+        }
+
         if ($this->isSuperAdmin() || $this->isOwnerOf($business)) {
             return true;
         }
 
-        if ($this->roleInBusiness($business) === 'owner') {
-            return true;
+        return $this->roleInBusiness($business) === 'owner';
+    }
+
+    /**
+     * Check whether this user has a specific business-scoped permission in the given business.
+     *
+     * @param  string|list<string>  $permissions
+     */
+    public function hasBusinessPermission(Business|string $business, string|array $permissions): bool
+    {
+        return app(\App\Services\Security\BusinessPermissionService::class)
+            ->hasPermission($this, $business, $permissions);
+    }
+
+    /**
+     * Resolve the specific branch UUID assigned to a non-owner staff member, if restricted to a branch.
+     */
+    public function assignedBranchId(Business|string $business): ?string
+    {
+        if ($this->isSuperAdmin() || $this->isOwnerOf($business)) {
+            return null;
         }
 
-        return $this->belongsToBusiness($business) && $this->checkPermissionTo('manage_settings');
+        $businessId = $business instanceof Business ? $business->id : $business;
+        $membership = $this->businessMemberships()
+            ->where('business_id', $businessId)
+            ->where('is_active', true)
+            ->first(['role', 'branch_id']);
+
+        if (! $membership || in_array($membership->role, ['owner', 'manager'], true)) {
+            return null;
+        }
+
+        return $membership->branch_id ?: null;
     }
 }

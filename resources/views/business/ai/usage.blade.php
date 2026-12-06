@@ -51,7 +51,7 @@
                     </select>
                 </div>
 
-                <button type="submit" class="rounded-xl bg-[#0F1E3A] px-4 py-2 text-xs font-bold text-white hover:bg-[#192F59] transition cursor-pointer">
+                <button type="submit" class="rounded-xl bg-navy-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 transition cursor-pointer">
                     Apply Filter
                 </button>
                 @if($featureFilter !== '' || $statusFilter !== '')

@@ -59,11 +59,14 @@
             <div class="space-y-4 mt-4">
                 @forelse($saasPaymentMethods as $pay)
                     <div class="flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="text-base">
-                                @if(str_contains($pay->payment_method, 'khqr') || str_contains($pay->payment_method, 'bakong')) 🇰🇭
-                                @elseif($pay->payment_method === 'cash') 💵
-                                @else 💳
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                                @if(str_contains($pay->payment_method, 'khqr') || str_contains($pay->payment_method, 'bakong'))
+                                    <x-icon name="qr-code" size="sm" class="text-rose-600 dark:text-rose-400" />
+                                @elseif($pay->payment_method === 'cash')
+                                    <x-icon name="banknote" size="sm" class="text-emerald-600 dark:text-emerald-400" />
+                                @else
+                                    <x-icon name="credit-card" size="sm" class="text-blue-600 dark:text-blue-400" />
                                 @endif
                             </span>
                             <div>

@@ -50,7 +50,7 @@ class WaitlistController extends Controller
             'customer_phone' => 'required|string|max:50',
             'party_size' => 'required|integer|min:1|max:50',
             'estimated_wait_minutes' => 'nullable|integer|min:1|max:180',
-            'branch_id' => 'nullable|uuid|exists:business_branches,id',
+            'branch_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('business_branches', 'id')->where('business_id', $business->id)],
             'notes' => 'nullable|string|max:500',
         ]);
 

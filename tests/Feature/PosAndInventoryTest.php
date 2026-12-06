@@ -324,9 +324,12 @@ class PosAndInventoryTest extends TestCase
 
     public function test_khqr_service_generates_valid_emvco_string(): void
     {
+        \App\Models\BusinessSetting::setValue($this->business->id, 'payment.bakong_account_id', 'pos_test_shop@aclb');
+
         $khqr = KHQRService::generate($this->business, 15.50, 'USD', 'BILL-1001');
 
         $this->assertIsString($khqr);
+        $this->assertStringContainsString('pos_test_shop@aclb', $khqr);
         $this->assertStringStartsWith('000201010212', $khqr); // Tag 00='01', Tag 01='12'
         $this->assertStringContainsString('5303840', $khqr); // USD code 840
         $this->assertStringContainsString('540515.50', $khqr); // Amount $15.50

@@ -115,8 +115,8 @@ class StorefrontTemplateController extends Controller
 
         $validated = $request->validate([
             'template' => 'required|string|max:50',
-            'primary_color' => 'required|string|max:20',
-            'secondary_color' => 'required|string|max:20',
+            'primary_color' => ['required', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+            'secondary_color' => ['required', 'string', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
             'layout' => 'nullable|string|in:grid,list,compact',
             'hero_title' => 'nullable|string|max:255',
         ]);

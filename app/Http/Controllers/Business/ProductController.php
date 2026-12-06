@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductAddon;
 use App\Models\ProductVariant;
 use App\Services\Business\CategoryExperienceService;
+use App\Services\Storage\SupabaseStorageService;
 use App\Services\Tenant\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -79,12 +80,14 @@ class ProductController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $business = TenantContext::get();
+
         $validated = $request->validate([
             'name_en' => ['required', 'string', 'max:255'],
             'name_km' => ['nullable', 'string', 'max:255'],
             'brand' => ['nullable', 'string', 'max:120'],
             'slug' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'category_id' => ['nullable', \Illuminate\Validation\Rule::exists('categories', 'id')->where('business_id', $business->id)],
             'sku' => ['nullable', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'batch_number' => ['nullable', 'string', 'max:120'],
@@ -96,14 +99,14 @@ class ProductController extends Controller
             'base_price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'discount_price' => ['nullable', 'numeric', 'min:0'],
-            'primary_image_url' => ['nullable', 'url', 'max:1000'],
-            'image' => ['nullable', 'image', 'max:5120'],
+            'primary_image_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
             'unit' => ['nullable', 'string', 'max:50'],
             'sort_order' => ['integer', 'min:0'],
             'stock_quantity' => ['nullable', 'numeric', 'min:0'],
             'low_stock_threshold' => ['nullable', 'numeric', 'min:0'],
             'addons' => ['nullable', 'array'],
-            'addons.*' => ['exists:product_addons,id'],
+            'addons.*' => [\Illuminate\Validation\Rule::exists('product_addons', 'id')->where('business_id', $business->id)],
             'variants' => ['nullable', 'array'],
             'variants.*.name_en' => ['required_with:variants', 'string', 'max:100'],
             'variants.*.name_km' => ['nullable', 'string', 'max:100'],
@@ -127,12 +130,15 @@ class ProductController extends Controller
             $validated['slug'] = $slug;
         }
 
-        // Upload to Supabase Storage if file is provided
-        if ($request->hasFile('image')) {
-            $uploadedUrl = (new \App\Services\Storage\SupabaseStorageService())->upload($request->file('image'), 'products');
-            if ($uploadedUrl) {
-                $validated['primary_image_url'] = $uploadedUrl;
-            }
+        if ($request->hasFile('image') || $request->exists('primary_image_url')) {
+            $validated['primary_image_url'] = (new SupabaseStorageService())->resolveSubmittedImageUrl(
+                $request->file('image'),
+                $validated['primary_image_url'] ?? null,
+                'products',
+                5242880,
+                'image',
+                'primary_image_url'
+            );
         }
         unset($validated['image']);
 
@@ -181,6 +187,7 @@ class ProductController extends Controller
     public function edit(Product $product): View
     {
         $business = TenantContext::get();
+        abort_if($product->business_id !== $business->id, 403);
         $context = $this->catalogContext($business);
         $product->load(['variants', 'addons']);
         $categories = Category::orderBy('sort_order')->get();
@@ -194,12 +201,15 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product): RedirectResponse
     {
+        $business = TenantContext::get();
+        abort_if($product->business_id !== $business->id, 403);
+
         $validated = $request->validate([
             'name_en' => ['required', 'string', 'max:255'],
             'name_km' => ['nullable', 'string', 'max:255'],
             'brand' => ['nullable', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'category_id' => ['nullable', \Illuminate\Validation\Rule::exists('categories', 'id')->where('business_id', $business->id)],
             'sku' => ['nullable', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'batch_number' => ['nullable', 'string', 'max:120'],
@@ -211,14 +221,14 @@ class ProductController extends Controller
             'base_price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'discount_price' => ['nullable', 'numeric', 'min:0'],
-            'primary_image_url' => ['nullable', 'url', 'max:1000'],
-            'image' => ['nullable', 'image', 'max:5120'],
+            'primary_image_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
             'unit' => ['nullable', 'string', 'max:50'],
             'sort_order' => ['integer', 'min:0'],
             'stock_quantity' => ['nullable', 'numeric', 'min:0'],
             'low_stock_threshold' => ['nullable', 'numeric', 'min:0'],
             'addons' => ['nullable', 'array'],
-            'addons.*' => ['exists:product_addons,id'],
+            'addons.*' => [\Illuminate\Validation\Rule::exists('product_addons', 'id')->where('business_id', $business->id)],
             'variants' => ['nullable', 'array'],
             'variants.*.id' => ['nullable', 'string'],
             'variants.*.name_en' => ['required_with:variants', 'string', 'max:100'],
@@ -232,12 +242,15 @@ class ProductController extends Controller
             'variants.*.price_adjustment' => ['required_with:variants', 'numeric'],
         ]);
 
-        // Upload to Supabase Storage if file is provided
-        if ($request->hasFile('image')) {
-            $uploadedUrl = (new \App\Services\Storage\SupabaseStorageService())->upload($request->file('image'), 'products');
-            if ($uploadedUrl) {
-                $validated['primary_image_url'] = $uploadedUrl;
-            }
+        if ($request->hasFile('image') || $request->exists('primary_image_url')) {
+            $validated['primary_image_url'] = (new SupabaseStorageService())->resolveSubmittedImageUrl(
+                $request->file('image'),
+                $validated['primary_image_url'] ?? null,
+                'products',
+                5242880,
+                'image',
+                'primary_image_url'
+            );
         }
         unset($validated['image']);
 
@@ -317,6 +330,7 @@ class ProductController extends Controller
      */
     public function toggleAvailability(Product $product): RedirectResponse
     {
+        abort_if($product->business_id !== TenantContext::id(), 403);
         $product->update(['is_available' => !$product->is_available]);
 
         $statusStr = $product->is_available ? 'marked as available' : 'marked as unavailable';
@@ -328,6 +342,7 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        abort_if($product->business_id !== TenantContext::id(), 403);
         $name = $product->name_en;
         $product->delete();
 

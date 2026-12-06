@@ -16,13 +16,13 @@ class TelegramWebhookController extends Controller
     {
         $configuredSecret = config('services.telegram.webhook_secret');
 
-        if (is_string($configuredSecret) && $configuredSecret !== '') {
-            $incomingSecret = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
-            if (!hash_equals($configuredSecret, $incomingSecret)) {
-                return response()->json(['ok' => false, 'error' => 'Unauthorized webhook request.'], 403);
-            }
-        } elseif (app()->isProduction()) {
+        if (! is_string($configuredSecret) || $configuredSecret === '') {
             return response()->json(['ok' => false, 'error' => 'Webhook secret is not configured.'], 403);
+        }
+
+        $incomingSecret = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
+        if (! hash_equals($configuredSecret, $incomingSecret)) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized webhook request.'], 403);
         }
 
         $result = $connectionService->verifyAndLinkFromWebhook($request->all());

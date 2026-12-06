@@ -54,8 +54,8 @@ class TelegramSettingsController extends Controller
         $user = Auth::user();
 
         $validated = $request->validate([
-            'bot_token' => ['nullable', 'string', 'max:255'],
-            'chat_id' => ['required', 'string', 'max:64'],
+            'bot_token' => ['nullable', 'string', 'max:255', 'regex:/^\d{3,15}:[A-Za-z0-9_-]{10,120}$/'],
+            'chat_id' => ['required', 'string', 'max:64', 'regex:/^(?:-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/'],
             'notifications_enabled' => ['nullable', 'boolean'],
         ]);
 

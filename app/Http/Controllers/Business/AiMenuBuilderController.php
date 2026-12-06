@@ -16,9 +16,10 @@ class AiMenuBuilderController extends Controller
     /**
      * Display AI Menu Builder guided setup wizard.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $business = TenantContext::get();
+        abort_unless($request->user()?->hasBusinessPermission($business, 'manage_products'), 403);
         $existingCategoriesCount = Category::where('business_id', $business->id)->count();
         $existingProductsCount = Product::where('business_id', $business->id)->count();
 
@@ -31,11 +32,19 @@ class AiMenuBuilderController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $business = TenantContext::get();
+        abort_unless($request->user()?->hasBusinessPermission($business, 'manage_products'), 403);
 
-        $items = $request->input('items', []);
-        if (empty($items)) {
-            return back()->withErrors(['error' => 'No items were selected for generation.']);
-        }
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.name_en' => ['nullable', 'string', 'max:255'],
+            'items.*.name_km' => ['nullable', 'string', 'max:255'],
+            'items.*.category' => ['nullable', 'string', 'max:120'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'items.*.description_en' => ['nullable', 'string', 'max:1000'],
+            'items.*.description_km' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $items = $validated['items'];
 
         $created = 0;
         foreach ($items as $item) {

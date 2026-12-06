@@ -13,6 +13,76 @@ class Business extends Model
 {
     use HasFactory, HasUuids;
 
+    /**
+     * Slugs reserved by platform routing that cannot be claimed by a tenant storefront.
+     *
+     * @var list<string>
+     */
+    public const RESERVED_SLUGS = [
+        'admin',
+        'app',
+        'api',
+        'account',
+        'business',
+        'confirm-password',
+        'dashboard',
+        'debug-db',
+        'email',
+        'forgot-password',
+        'locale',
+        'login',
+        'logout',
+        'menu',
+        'password',
+        'profile',
+        'register',
+        'reset-password',
+        'sanctum',
+        'storage',
+        'two-factor-challenge',
+        'up',
+        'verify-email',
+        'webhooks',
+    ];
+
+    /**
+     * Approved CSS font-family stacks safe for storefront rendering without XSS risk.
+     *
+     * @var array<string, string>
+     */
+    public const SAFE_FONT_STACKS = [
+        'inter' => "Inter, 'Kantumruy Pro', sans-serif",
+        'jakarta' => "Plus Jakarta Sans, Battambang, sans-serif",
+        'roboto' => "Roboto, Siemreap, sans-serif",
+        "Inter, 'Kantumruy Pro', sans-serif" => "Inter, 'Kantumruy Pro', sans-serif",
+        "Plus Jakarta Sans, Battambang, sans-serif" => "Plus Jakarta Sans, Battambang, sans-serif",
+        "Roboto, Siemreap, sans-serif" => "Roboto, Siemreap, sans-serif",
+    ];
+
+    /**
+     * Map any stored or submitted font identifier to a strictly allowlisted CSS font-family string.
+     */
+    public static function resolveSafeFontStack(?string $font): string
+    {
+        if ($font !== null && isset(self::SAFE_FONT_STACKS[$font])) {
+            return self::SAFE_FONT_STACKS[$font];
+        }
+
+        return "Inter, 'Kantumruy Pro', sans-serif";
+    }
+
+    /**
+     * Validate and return a safe CSS hex color (#RGB or #RRGGBB), falling back to a safe default.
+     */
+    public static function resolveSafeHexColor(?string $color, string $default = '#ea580c'): string
+    {
+        if (is_string($color) && preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', trim($color)) === 1) {
+            return trim($color);
+        }
+
+        return $default;
+    }
+
     protected $fillable = [
         'owner_id',
         'name',

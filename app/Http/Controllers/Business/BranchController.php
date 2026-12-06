@@ -40,6 +40,8 @@ class BranchController extends Controller
 
     public function update(Request $request, BusinessBranch $branch): RedirectResponse
     {
+        abort_if($branch->business_id !== TenantContext::id(), 403);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
@@ -62,6 +64,8 @@ class BranchController extends Controller
 
     public function destroy(BusinessBranch $branch): RedirectResponse
     {
+        abort_if($branch->business_id !== TenantContext::id(), 403);
+
         if ($branch->is_main) {
             return back()->with('error', 'Cannot delete the main business branch.');
         }

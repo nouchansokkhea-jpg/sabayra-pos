@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Services\Security\SecurityActivityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,10 +74,24 @@ class BusinessController extends Controller
     /**
      * Toggle the status of a business (active <-> suspended).
      */
-    public function toggleStatus(Business $business): RedirectResponse
+    public function toggleStatus(Request $request, Business $business, SecurityActivityService $securityActivity): RedirectResponse
     {
+        $previousStatus = $business->status;
         $newStatus = $business->status === 'active' ? 'suspended' : 'active';
         $business->update(['status' => $newStatus]);
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_business_status_toggled',
+            $request,
+            [
+                'target_business_id' => $business->id,
+                'target_business_slug' => $business->slug,
+                'previous_status' => $previousStatus,
+                'new_status' => $newStatus,
+            ],
+            $business->id
+        );
 
         $msg = $newStatus === 'active'
             ? "Business '{$business->name}' has been activated."
@@ -95,9 +110,24 @@ class BusinessController extends Controller
     /**
      * Delete a business with safety confirmation.
      */
-    public function destroy(Business $business): RedirectResponse
+    public function destroy(Request $request, Business $business, SecurityActivityService $securityActivity): RedirectResponse
     {
         $name = $business->name;
+        $businessId = $business->id;
+        $businessSlug = $business->slug;
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_business_deleted',
+            $request,
+            [
+                'deleted_business_id' => $businessId,
+                'deleted_business_name' => $name,
+                'deleted_business_slug' => $businessSlug,
+            ],
+            null
+        );
+
         $business->delete();
 
         return redirect()->route('admin.businesses.index')

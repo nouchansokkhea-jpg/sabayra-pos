@@ -51,8 +51,10 @@ class CustomerController extends Controller
 
         $orders = Order::where('business_id', $business->id)
             ->where(function ($q) use ($customer) {
-                $q->where('customer_id', $customer->id)
-                    ->orWhere('customer_phone', $customer->phone);
+                $q->where('customer_id', $customer->id);
+                if (filled($customer->phone)) {
+                    $q->orWhere('customer_phone', $customer->phone);
+                }
             })
             ->latest()
             ->take(20)

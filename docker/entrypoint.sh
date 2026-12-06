@@ -10,20 +10,13 @@ if [ -n "$PORT" ] && [ "$PORT" != "80" ]; then
     sed -i "s/listen \[::\]:80;/listen \[::\]:$PORT;/g" /etc/nginx/http.d/default.conf
 fi
 
-# Ensure Nginx client_max_body_size is 64M for high-resolution photo uploads
-sed -i '/client_max_body_size/d' /etc/nginx/http.d/default.conf
-sed -i 's/server {/server {\n    client_max_body_size 64M;/g' /etc/nginx/http.d/default.conf
-
-# Ensure storage and database directories exist with proper permissions
+# Ensure storage directories exist with strict non-world-writable permissions
 mkdir -p /var/www/html/storage/framework/cache/data \
          /var/www/html/storage/framework/sessions \
          /var/www/html/storage/framework/views \
-         /var/www/html/storage/logs \
-         /var/www/html/database
-touch /var/www/html/database/database.sqlite
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
-chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
-chmod 666 /var/www/html/database/database.sqlite
+         /var/www/html/storage/logs
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 770 /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Create storage symlink
 php artisan storage:link || true
@@ -31,9 +24,9 @@ php artisan storage:link || true
 # Clear stale caches so environment changes apply immediately
 php artisan config:clear || true
 
-# Database Health & Migration check (Quick test with automatic SQLite failover)
+# Database Health & Migration check (fail closed when primary database is unreachable)
 if [ "$RUN_MIGRATIONS" = "true" ]; then
-    echo "Testing database connectivity..."
+    echo "Testing primary database connectivity..."
     DB_CONNECTED=false
     for i in 1 2 3 4 5; do
         if php -r "require 'vendor/autoload.php'; \$app = require_once 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); Illuminate\Support\Facades\DB::connection()->getPdo();" > /dev/null 2>&1; then
@@ -41,32 +34,26 @@ if [ "$RUN_MIGRATIONS" = "true" ]; then
             break
         fi
         echo "Waiting for primary database connection (attempt $i/5)..."
-        sleep 2
+        sleep 3
     done
 
-    if [ "$DB_CONNECTED" = "true" ]; then
-        echo "Primary database connected successfully. Running migrations..."
-        php artisan migrate --force || true
-    else
-        echo "Primary database is unreachable. Switching to internal SQLite database for 100% uptime..."
-        export DB_CONNECTION=sqlite
-        export DB_DATABASE=/var/www/html/database/database.sqlite
-        php artisan migrate --force || true
+    if [ "$DB_CONNECTED" != "true" ]; then
+        echo "ERROR: Primary database connection could not be established. Aborting startup." >&2
+        exit 1
     fi
 
-    echo "Seeding system roles, default plans, and Super Admin..."
-    php artisan db:seed --class=RolesAndPermissionsSeeder --force || true
-    php artisan db:seed --class=PlansSeeder --force || true
-    php artisan db:seed --class=DemoBusinessSeeder --force || true
-    php artisan app:create-super-admin || true
+    echo "Primary database connected successfully. Running migrations..."
+    php artisan migrate --force
 
-    # Clean up any stale/broken domains in business records
-    php artisan tinker --execute="foreach (\App\Models\Business::all() as \$b) { \$t = \$b->theme_settings ?? []; if (!empty(\$t['public_url']) && str_contains(\$t['public_url'], 'kheatopup.store')) { unset(\$t['public_url']); \$b->theme_settings = \$t; \$b->saveQuietly(); } }" || true
+    echo "Seeding baseline roles and platform plans..."
+    php artisan db:seed --class=RolesAndPermissionsSeeder --force
+    php artisan db:seed --class=PlansSeeder --force
 fi
 
-# If APP_KEY is provided, cache optimizations after migrations
+# Cache configuration, routes, and views cleanly in production
 if [ -n "$APP_KEY" ]; then
-    echo "Optimizing Laravel routes and views..."
+    echo "Caching Laravel config, routes, and views..."
+    php artisan config:cache || true
     php artisan route:cache || true
     php artisan view:cache || true
 fi
@@ -82,6 +69,5 @@ if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
     esac
 fi
 
-# Start services via supervisord immediately so Render health check passes
 echo "Starting Nginx & PHP-FPM on port ${PORT:-80}..."
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf

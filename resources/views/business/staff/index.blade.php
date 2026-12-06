@@ -1,425 +1,409 @@
 <x-business-layout title="Staff & Roles" heading="Staff & Role Management">
-<div class="space-y-6" x-data="{
-    transferModalOpen: false,
-    editModalOpen: false,
-    editingMember: { id: '', name: '', email: '', role: 'cashier', branch_id: '', is_active: true }
-}">
-    <!-- Top Action Bar & Rule Notice -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-            <p class="text-xs text-slate-400">Manage business ownership, team members, cashiers, waitstaff, and kitchen operators</p>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v4a1 1 0 102 0V7z" clip-rule="evenodd" />
-                </svg>
-                Strict 1 Business = 1 Owner Enforced
-            </span>
-        </div>
-    </div>
+<div class="space-y-6"
+     x-data="{
+        showTransferModal: false,
+        showEditModal: false,
+        editingMember: { id: '', name: '', email: '', role: 'cashier', branch_id: '', is_active: '1' }
+     }"
+     @keydown.escape.window="showTransferModal = false; showEditModal = false">
 
-    <!-- Feedback Alerts -->
-    @if (session('success'))
-        <div class="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl text-xs flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <span>✓</span>
-                <span>{{ session('success') }}</span>
-            </div>
-            <button @click="$el.parentElement.remove()" class="text-emerald-400 hover:text-white">&times;</button>
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="p-4 bg-red-500/10 border border-red-500/30 text-red-400 rounded-2xl text-xs flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <span>⚠️</span>
-                <span>{{ session('error') }}</span>
-            </div>
-            <button @click="$el.parentElement.remove()" class="text-red-400 hover:text-white">&times;</button>
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="p-4 bg-red-500/10 border border-red-500/30 text-red-400 rounded-2xl text-xs space-y-1">
-            <div class="font-bold">Please correct the following errors:</div>
-            <ul class="list-disc list-inside">
-                @foreach ($errors->all() as $err)
-                    <li>{{ $err }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-page-header
+        :title="__('Staff & Role Management')"
+        :subtitle="__('Manage team members, branch assignments, RBAC roles, and primary business ownership.')">
+        <x-slot:actions>
+            <x-badge type="brand" size="md">
+                <x-icon name="shield-check" size="xs" class="mr-1" />
+                {{ __('Strict 1 Business = 1 Owner Enforced') }}
+            </x-badge>
+        </x-slot:actions>
+    </x-page-header>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Main Content (Owner Card + Staff List) -->
+
+        <!-- Left Column: Owner Card & Staff Roster -->
         <div class="lg:col-span-2 space-y-6">
 
-            <!-- SECTION 1: BUSINESS OWNER (Single Authoritative Owner) -->
-            <div class="bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-900 border border-amber-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center space-x-2">
-                        <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-sm">
-                            👑
+            <!-- Designated Business Owner Card -->
+            <div class="sb-card p-5 sm:p-6 border-amber-300/80 dark:border-amber-500/40 bg-gradient-to-br from-amber-50/60 via-white to-white dark:from-amber-950/20 dark:via-slate-800 dark:to-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-4">
+                        <div class="relative shrink-0">
+                            <div class="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-500/20 border border-brand-200 dark:border-brand-500/30 text-brand-600 dark:text-brand-400 flex items-center justify-center font-black text-lg uppercase">
+                                {{ strtoupper(substr($owner->name ?? 'O', 0, 1)) }}
+                            </div>
+                            <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center border-2 border-white dark:border-slate-800 shadow-xs" title="{{ __('Primary Owner') }}">
+                                <x-icon name="shield-check" size="xs" />
+                            </span>
                         </div>
-                        <div>
-                            <h2 class="text-sm font-black text-white uppercase tracking-wider">Designated Business Owner</h2>
-                            <p class="text-[11px] text-slate-400">Sole owner account with full authority, billing access, and settings control</p>
+
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white truncate">{{ $owner->name ?? __('Business Owner') }}</h2>
+                                <x-badge type="warning" size="sm">{{ __('Designated Business Owner') }}</x-badge>
+                            </div>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                                <span class="inline-flex items-center gap-1.5 truncate">
+                                    <x-icon name="mail" size="xs" class="text-slate-400" />
+                                    <span>{{ $owner->email ?? '-' }}</span>
+                                </span>
+                                @if ($owner?->phone)
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <x-icon name="phone" size="xs" class="text-slate-400" />
+                                        <span>{{ $owner->phone }}</span>
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                {{ __('Full workspace authority. Cannot be edited or removed via standard staff management.') }}
+                            </p>
                         </div>
                     </div>
 
                     @if ($isOwner)
-                        <button type="button" @click="transferModalOpen = true"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                            </svg>
-                            Transfer Ownership
-                        </button>
+                        <div class="shrink-0">
+                            <button type="button"
+                                    @click="showTransferModal = true"
+                                    class="sb-btn-secondary border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 w-full sm:w-auto">
+                                <x-icon name="refresh" size="sm" />
+                                <span>{{ __('Transfer Ownership') }}</span>
+                            </button>
+                        </div>
                     @endif
-                </div>
-
-                <div class="bg-slate-950/60 border border-amber-500/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-center space-x-4">
-                        <div class="relative">
-                            <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-600 to-amber-400 flex items-center justify-center font-black text-xl text-slate-950 shadow-md">
-                                {{ strtoupper(substr($owner->name ?? 'O', 0, 1)) }}
-                            </div>
-                            <span class="absolute -bottom-1 -right-1 bg-slate-900 text-amber-400 rounded-full p-0.5 border border-amber-500/40 text-xs" title="Authoritative Owner">👑</span>
-                        </div>
-                        <div class="space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h3 class="font-bold text-base text-white">{{ $owner->name ?? 'Unknown Owner' }}</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                    Primary Owner
-                                </span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                                    Active
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-300 flex items-center gap-1.5 flex-wrap">
-                                <span>✉️ {{ $owner->email ?? 'No email' }}</span>
-                                @if ($owner->phone)
-                                    <span class="text-slate-500">&bull;</span>
-                                    <span>📞 {{ $owner->phone }}</span>
-                                @endif
-                            </p>
-                            <p class="text-[11px] text-slate-400">
-                                Scope: <strong class="text-slate-200">All Branches & Unlimited Privileges</strong>
-                                &bull; Owner Since: {{ $ownerMember?->joined_at?->format('M d, Y') ?? $business->created_at->format('M d, Y') }}
-                            </p>
-                        </div>
-                    </div>
                 </div>
             </div>
 
-            <!-- SECTION 2: OPERATIONAL STAFF MEMBERS (Excludes Owner) -->
-            <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 class="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                            <span>👥 Staff Members</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-slate-800 text-slate-300 border border-slate-700 font-bold">
-                                {{ $staffMembers->count() }}
-                            </span>
-                        </h2>
-                        <p class="text-[11px] text-slate-400">Assigned business team members with role-based operational permissions</p>
-                    </div>
-                </div>
+            <!-- Team Staff Members List -->
+            <x-card :title="__('Team & Staff Members')" :subtitle="__('Assigned roles scoped exclusively to this business workspace.')">
+                <x-slot:headerActions>
+                    <x-badge type="neutral" size="sm">{{ $staffMembers->count() }} {{ __('Members') }}</x-badge>
+                </x-slot:headerActions>
 
                 <div class="space-y-3">
                     @forelse ($staffMembers as $member)
-                        <div class="p-4 bg-slate-900 border border-slate-800 hover:border-slate-700/80 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-                            <div class="flex items-center space-x-3.5">
-                                <div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-200 text-sm">
-                                    {{ strtoupper(substr($member->user->name ?? 'U', 0, 1)) }}
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 hover:border-brand-300 dark:hover:border-brand-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold text-sm uppercase shrink-0">
+                                    {{ strtoupper(substr($member->user->name ?? 'S', 0, 1)) }}
                                 </div>
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <p class="font-bold text-white text-sm">
-                                            {{ $member->user->name ?? 'Unknown Staff' }}
-                                        </p>
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ $member->user->name ?? __('Unknown User') }}</span>
 
-                                        <!-- Role Badges (Color-coded) -->
                                         @if ($member->role === 'manager')
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30">Manager</span>
+                                            <x-badge type="brand" size="sm">{{ __('Manager') }}</x-badge>
                                         @elseif ($member->role === 'cashier')
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">Cashier</span>
-                                        @elseif ($member->role === 'waiter')
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Waiter</span>
+                                            <x-badge type="success" size="sm">{{ __('Cashier') }}</x-badge>
                                         @elseif ($member->role === 'kitchen')
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">Kitchen Staff</span>
-                                        @elseif ($member->role === 'inventory')
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Inventory</span>
+                                            <x-badge type="warning" size="sm">{{ __('Kitchen (KDS)') }}</x-badge>
+                                        @elseif ($member->role === 'waiter')
+                                            <x-badge type="info" size="sm">{{ __('Waiter / Floor') }}</x-badge>
                                         @else
-                                            <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-slate-700 text-slate-300 capitalize">{{ $member->role }}</span>
+                                            <x-badge type="neutral" size="sm">{{ ucfirst($member->role) }}</x-badge>
+                                        @endif
+
+                                        @if ($member->is_active)
+                                            <x-badge type="success" size="sm">{{ __('Active') }}</x-badge>
+                                        @else
+                                            <x-badge type="danger" size="sm">{{ __('Disabled') }}</x-badge>
                                         @endif
                                     </div>
-                                    <p class="text-[11px] text-slate-400">
-                                        {{ $member->user->email ?? '' }}
-                                        @if ($member->user->phone) &bull; {{ $member->user->phone }} @endif
-                                        &bull; Branch: <span class="text-slate-300 font-semibold">{{ $member->branch->name ?? 'All Branches' }}</span>
-                                    </p>
+
+                                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                                        <span class="inline-flex items-center gap-1 truncate">
+                                            <x-icon name="mail" size="xs" />
+                                            <span>{{ $member->user->email ?? '-' }}</span>
+                                        </span>
+                                        @if ($member->user->phone)
+                                            <span class="inline-flex items-center gap-1">
+                                                <x-icon name="phone" size="xs" />
+                                                <span>{{ $member->user->phone }}</span>
+                                            </span>
+                                        @endif
+                                        <span class="inline-flex items-center gap-1">
+                                            <x-icon name="store" size="xs" />
+                                            <span>{{ $member->branch->name ?? __('All Branches') }}</span>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2 self-end sm:self-center">
-                                <!-- Status Badge -->
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full {{ $member->is_active ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700' }}">
-                                    {{ $member->is_active ? 'Active' : 'Disabled' }}
-                                </span>
-
-                                @if ($canManageStaff)
-                                    <!-- Edit Button -->
+                            @if ($canManageStaff)
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
                                     <button type="button"
                                             @click="editingMember = {
-                                                id: '{{ $member->id }}',
-                                                name: '{{ addslashes($member->user->name ?? '') }}',
-                                                email: '{{ addslashes($member->user->email ?? '') }}',
-                                                role: '{{ $member->role }}',
-                                                branch_id: '{{ $member->branch_id ?? '' }}',
-                                                is_active: {{ $member->is_active ? 'true' : 'false' }}
-                                            }; editModalOpen = true"
-                                            class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
-                                        Edit
+                                                id: {{ $member->id }},
+                                                name: @js($member->user->name ?? ''),
+                                                email: @js($member->user->email ?? ''),
+                                                role: @js($member->role),
+                                                branch_id: @js((string) ($member->branch_id ?? '')),
+                                                is_active: '{{ $member->is_active ? '1' : '0' }}'
+                                            }; showEditModal = true"
+                                            class="sb-btn-secondary py-1.5 px-3 text-xs">
+                                        <x-icon name="edit" size="xs" />
+                                        <span>{{ __('Edit') }}</span>
                                     </button>
 
-                                    <!-- Quick Toggle Active Status -->
                                     <form method="POST" action="{{ route('business.staff.update', $member) }}" class="inline">
                                         @csrf
                                         @method('PUT')
                                         <input type="hidden" name="role" value="{{ $member->role }}">
                                         <input type="hidden" name="branch_id" value="{{ $member->branch_id }}">
                                         <input type="hidden" name="is_active" value="{{ $member->is_active ? 0 : 1 }}">
-                                        <button type="submit" class="px-2.5 py-1 text-xs font-semibold rounded-lg {{ $member->is_active ? 'bg-slate-800 hover:bg-slate-700 text-slate-400' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300' }} transition">
-                                            {{ $member->is_active ? 'Disable' : 'Enable' }}
+                                        <button type="submit"
+                                                class="sb-btn-secondary py-1.5 px-3 text-xs {{ $member->is_active ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300' }}">
+                                            <span>{{ $member->is_active ? __('Disable') : __('Enable') }}</span>
                                         </button>
                                     </form>
-                                @endif
 
-                                @if ($isOwner)
-                                    <!-- Remove Staff Member -->
-                                    <form method="POST" action="{{ route('business.staff.destroy', $member) }}"
-                                          onsubmit="return confirm('Are you sure you want to remove {{ addslashes($member->user->name ?? 'this staff member') }} from {{ addslashes($business->name) }}?');"
-                                          class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 transition" title="Remove staff member">
-                                            Remove
-                                        </button>
-                                    </form>
-                                @endif
-                            </div>
+                                    @if ($isOwner)
+                                        <form method="POST"
+                                              action="{{ route('business.staff.destroy', $member) }}"
+                                              class="inline"
+                                              onsubmit="return confirm(@js(__('Remove ') . ($member->user->name ?? __('this team member')) . __(' from this business? They will immediately lose workspace access.')))">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="sb-btn-ghost py-1.5 px-2.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                                                    title="{{ __('Remove Staff Member') }}"
+                                                    aria-label="{{ __('Remove Staff Member') }}">
+                                                <x-icon name="trash" size="xs" />
+                                                <span class="sr-only sm:not-sr-only">{{ __('Remove') }}</span>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @empty
-                        <div class="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl">
-                            <p class="text-3xl mb-2">👥</p>
-                            <h4 class="text-sm font-bold text-white mb-1">No Staff Members Added Yet</h4>
-                            <p class="text-xs text-slate-400 max-w-sm mx-auto">
-                                You currently operate as the single owner. Use the form on the right to invite managers, cashiers, waitstaff, or kitchen operators.
-                            </p>
-                        </div>
+                        <x-empty-state
+                            icon="users"
+                            :title="__('No staff members assigned yet')"
+                            :description="__('Invite cashiers, waiters, kitchen staff, or managers to delegate daily store operations.')" />
                     @endforelse
                 </div>
-            </div>
-
+            </x-card>
         </div>
 
-        <!-- Sidebar: Add Staff Form -->
-        <div class="p-6 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl h-fit sticky top-20">
-            <div class="mb-4">
-                <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <span>➕ Add Team Member</span>
-                </h3>
-                <p class="text-[11px] text-slate-400 mt-0.5">Invite a staff member with role-specific access</p>
+        <!-- Right Column: Invite / Add Staff Member Form -->
+        <div>
+            <x-card :title="__('Add Staff Member')" :subtitle="__('Assign a team member with least-privilege RBAC access.')">
+                <form method="POST" action="{{ route('business.staff.store') }}" class="space-y-4">
+                    @csrf
+
+                    <div>
+                        <label for="staff_name" class="sb-label">{{ __('Full Name') }} <span class="text-rose-500">*</span></label>
+                        <x-text-input id="staff_name" name="name" type="text" :value="old('name')" required placeholder="e.g. Sokha Dara" />
+                        <x-input-error :messages="$errors->get('name')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="staff_email" class="sb-label">{{ __('Email Address') }} <span class="text-rose-500">*</span></label>
+                        <x-text-input id="staff_email" name="email" type="email" :value="old('email')" required placeholder="staff@yourbusiness.com" />
+                        <x-input-error :messages="$errors->get('email')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="staff_phone" class="sb-label">{{ __('Phone Number') }}</label>
+                        <x-text-input id="staff_phone" name="phone" type="text" :value="old('phone')" placeholder="+855 12 345 678" />
+                        <x-input-error :messages="$errors->get('phone')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="staff_role" class="sb-label">{{ __('Staff Role (RBAC)') }} <span class="text-rose-500">*</span></label>
+                        <x-select id="staff_role" name="role" required>
+                            @if ($isOwner)
+                                <option value="manager" {{ old('role') === 'manager' ? 'selected' : '' }}>{{ __('Manager (Operations & Reports)') }}</option>
+                            @endif
+                            <option value="cashier" {{ old('role', 'cashier') === 'cashier' ? 'selected' : '' }}>{{ __('Cashier (POS & Checkout)') }}</option>
+                            <option value="waiter" {{ old('role') === 'waiter' ? 'selected' : '' }}>{{ __('Waiter / Floor (Orders & Tables)') }}</option>
+                            <option value="kitchen" {{ old('role') === 'kitchen' ? 'selected' : '' }}>{{ __('Kitchen / Chef (KDS Display)') }}</option>
+                            <option value="inventory" {{ old('role') === 'inventory' ? 'selected' : '' }}>{{ __('Inventory Clerk (Stock & Suppliers)') }}</option>
+                        </x-select>
+                        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            {{ __('Owner role cannot be assigned when adding staff. Use Transfer Ownership instead.') }}
+                        </p>
+                        <x-input-error :messages="$errors->get('role')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="staff_branch" class="sb-label">{{ __('Assigned Branch') }}</label>
+                        <x-select id="staff_branch" name="branch_id">
+                            <option value="">{{ __('All Branches / Main Outlet') }}</option>
+                            @foreach ($branches as $branch)
+                                <option value="{{ $branch->id }}" {{ (string) old('branch_id') === (string) $branch->id ? 'selected' : '' }}>
+                                    {{ $branch->name }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                        <x-input-error :messages="$errors->get('branch_id')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="staff_password" class="sb-label">{{ __('Initial Password (For New Users)') }}</label>
+                        <x-text-input id="staff_password" name="password" type="password" autocomplete="new-password" placeholder="••••••••" />
+                        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            {{ __('Leave blank to auto-generate if user already holds a SABAYRA account.') }}
+                        </p>
+                        <x-input-error :messages="$errors->get('password')" class="mt-1" />
+                    </div>
+
+                    <button type="submit" class="sb-btn-primary w-full justify-center">
+                        <x-icon name="plus" size="sm" />
+                        <span>{{ __('Add Staff Member') }}</span>
+                    </button>
+                </form>
+            </x-card>
+        </div>
+    </div>
+
+    <!-- Ownership Transfer Modal (Owner / Super Admin Only) -->
+    @if ($isOwner)
+        <div x-show="showTransferModal"
+             x-cloak
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="transfer-modal-title"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+            <div class="absolute inset-0" @click="showTransferModal = false"></div>
+
+            <div class="relative w-full max-w-lg sb-card p-6 border-amber-300 dark:border-amber-500/40 shadow-2xl space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">{{ __('Critical Action') }}</span>
+                        <h3 id="transfer-modal-title" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">{{ __('Transfer Business Ownership') }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {{ __('Hand over primary ownership of') }} <strong class="text-slate-800 dark:text-slate-200">{{ $business->name }}</strong>.
+                        </p>
+                    </div>
+                    <button type="button" @click="showTransferModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700">
+                        <x-icon name="x" size="sm" />
+                    </button>
+                </div>
+
+                <x-alert type="warning">
+                    {{ __('Ownership transfer is atomic: the recipient becomes the sole Designated Owner and your current ownership privileges will be reassigned to the fallback role below.') }}
+                </x-alert>
+
+                <form method="POST"
+                      action="{{ route('business.staff.transfer-ownership') }}"
+                      class="space-y-4"
+                      onsubmit="return confirm(@js(__('Proceed with transferring primary ownership of this business?')))">
+                    @csrf
+
+                    <div>
+                        <label for="new_owner_id" class="sb-label">{{ __('Select New Owner (Active Team Member)') }} <span class="text-rose-500">*</span></label>
+                        <x-select id="new_owner_id" name="new_owner_id" required>
+                            <option value="">{{ __('Choose a staff member...') }}</option>
+                            @foreach ($staffMembers as $member)
+                                <option value="{{ $member->user_id }}">
+                                    {{ $member->user->name }} ({{ $member->user->email }}) - {{ ucfirst($member->role) }}
+                                </option>
+                            @endforeach
+                        </x-select>
+                        <x-input-error :messages="$errors->get('new_owner_id')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="previous_owner_role" class="sb-label">{{ __('Your New Role After Transfer') }} <span class="text-rose-500">*</span></label>
+                        <x-select id="previous_owner_role" name="previous_owner_role" required>
+                            <option value="manager">{{ __('Manager') }}</option>
+                            <option value="cashier">{{ __('Cashier') }}</option>
+                            <option value="waiter">{{ __('Waiter') }}</option>
+                            <option value="kitchen">{{ __('Kitchen') }}</option>
+                            <option value="inventory">{{ __('Inventory Clerk') }}</option>
+                        </x-select>
+                        <x-input-error :messages="$errors->get('previous_owner_role')" class="mt-1" />
+                    </div>
+
+                    @if (!Auth::user()?->isSuperAdmin())
+                        <div>
+                            <label for="transfer_password" class="sb-label">{{ __('Confirm Your Password') }} <span class="text-rose-500">*</span></label>
+                            <x-text-input id="transfer_password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+                            <x-input-error :messages="$errors->get('password')" class="mt-1" />
+                        </div>
+                    @endif
+
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+                        <button type="button" @click="showTransferModal = false" class="sb-btn-secondary">
+                            {{ __('Cancel') }}
+                        </button>
+                        <button type="submit" class="sb-btn-danger">
+                            <x-icon name="shield-check" size="sm" />
+                            <span>{{ __('Confirm Transfer') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    <!-- Edit Staff Modal -->
+    <div x-show="showEditModal"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="edit-staff-modal-title"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+        <div class="absolute inset-0" @click="showEditModal = false"></div>
+
+        <div class="relative w-full max-w-md sb-card p-6 shadow-2xl space-y-5">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h3 id="edit-staff-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">{{ __('Edit Staff Permissions') }}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" x-text="editingMember.name + ' (' + editingMember.email + ')'"></p>
+                </div>
+                <button type="button" @click="showEditModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <x-icon name="x" size="sm" />
+                </button>
             </div>
 
-            <form method="POST" action="{{ route('business.staff.store') }}" class="space-y-4 text-xs">
+            <form method="POST" :action="'/app/staff/' + editingMember.id" class="space-y-4">
                 @csrf
+                @method('PUT')
 
                 <div>
-                    <label class="block font-semibold text-slate-300 mb-1">Full Name *</label>
-                    <input type="text" name="name" required placeholder="Staff member name" value="{{ old('name') }}"
-                           class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-300 mb-1">Email Address *</label>
-                    <input type="email" name="email" required placeholder="staff@example.com" value="{{ old('email') }}"
-                           class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-300 mb-1">Phone Number</label>
-                    <input type="text" name="phone" placeholder="+855 ..." value="{{ old('phone') }}"
-                           class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-300 mb-1">
-                        Role & Permissions *
-                        <span class="text-[10px] font-normal text-amber-400 ml-1">(Owner role excluded)</span>
-                    </label>
-                    <select name="role" required class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                        <option value="manager" {{ old('role') === 'manager' ? 'selected' : '' }}>Manager (Menu, Orders & Reports)</option>
-                        <option value="cashier" {{ old('role') === 'cashier' || !old('role') ? 'selected' : '' }}>Cashier (POS & Fast Checkout)</option>
-                        <option value="waiter" {{ old('role') === 'waiter' ? 'selected' : '' }}>Waiter (Table Ordering & Serving)</option>
-                        <option value="kitchen" {{ old('role') === 'kitchen' ? 'selected' : '' }}>Kitchen Staff (Kitchen Display System)</option>
-                        <option value="inventory" {{ old('role') === 'inventory' ? 'selected' : '' }}>Inventory Manager (Stock & Recipes)</option>
+                    <label for="edit_staff_role" class="sb-label">{{ __('Role') }} <span class="text-rose-500">*</span></label>
+                    <select id="edit_staff_role" name="role" x-model="editingMember.role" required class="sb-select">
+                        @if ($isOwner)
+                            <option value="manager">{{ __('Manager') }}</option>
+                        @endif
+                        <option value="cashier">{{ __('Cashier') }}</option>
+                        <option value="waiter">{{ __('Waiter') }}</option>
+                        <option value="kitchen">{{ __('Kitchen') }}</option>
+                        <option value="inventory">{{ __('Inventory Clerk') }}</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-300 mb-1">Assigned Branch</label>
-                    <select name="branch_id" class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                        <option value="">All Branches (Full Access)</option>
+                    <label for="edit_staff_branch" class="sb-label">{{ __('Assigned Branch') }}</label>
+                    <select id="edit_staff_branch" name="branch_id" x-model="editingMember.branch_id" class="sb-select">
+                        <option value="">{{ __('All Branches / Main Outlet') }}</option>
                         @foreach ($branches as $branch)
-                            <option value="{{ $branch->id }}" {{ old('branch_id') === $branch->id ? 'selected' : '' }}>{{ $branch->name }}</option>
+                            <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-300 mb-1">Login Password (optional)</label>
-                    <input type="password" name="password" minlength="8" placeholder="Auto-generated if left empty"
-                           class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
+                    <label for="edit_staff_active" class="sb-label">{{ __('Account Status') }}</label>
+                    <select id="edit_staff_active" name="is_active" x-model="editingMember.is_active" class="sb-select">
+                        <option value="1">{{ __('Active (Allowed Login & POS)') }}</option>
+                        <option value="0">{{ __('Disabled (Access Revoked)') }}</option>
+                    </select>
                 </div>
 
-                <button type="submit" class="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
-                    <span>Add Staff Member</span>
-                </button>
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+                    <button type="button" @click="showEditModal = false" class="sb-btn-secondary">
+                        {{ __('Cancel') }}
+                    </button>
+                    <button type="submit" class="sb-btn-primary">
+                        <x-icon name="check" size="sm" />
+                        <span>{{ __('Save Changes') }}</span>
+                    </button>
+                </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL 1: OWNERSHIP TRANSFER MODAL -->
-    <div x-show="transferModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
-        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs transition-opacity" @click="transferModalOpen = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative w-full max-w-lg bg-slate-900 border border-amber-500/40 rounded-2xl p-6 shadow-2xl space-y-4" @click.stop>
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-2">
-                        <span class="text-xl">👑</span>
-                        <div>
-                            <h3 class="text-base font-black text-white">Transfer Business Ownership</h3>
-                            <p class="text-xs text-slate-400">{{ $business->name }}</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="transferModalOpen = false" class="text-slate-400 hover:text-white text-lg">&times;</button>
-                </div>
-
-                <div class="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 space-y-1">
-                    <p class="font-bold">⚠️ Warning: Single Owner Policy</p>
-                    <p class="text-slate-300 leading-relaxed">
-                        SABAYRA strictly enforces <strong>ONE BUSINESS = ONE OWNER</strong>. Transferring ownership will irrevocably transfer all administrative, fiscal, and platform authority to the new owner. You will step down as Owner and be reassigned to the selected staff role.
-                    </p>
-                </div>
-
-                <form method="POST" action="{{ route('business.staff.transfer-ownership') }}" class="space-y-4 text-xs">
-                    @csrf
-
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Select New Business Owner *</label>
-                        <select name="new_owner_id" required class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-amber-500 focus:outline-none">
-                            <option value="">-- Choose verified team member --</option>
-                            @foreach ($staffMembers as $member)
-                                <option value="{{ $member->user->id }}">{{ $member->user->name }} ({{ $member->user->email }}) - Current: {{ ucfirst($member->role) }}</option>
-                            @endforeach
-                        </select>
-                        <p class="text-[10px] text-slate-400 mt-1">If the person is not in this list, add them as a staff member first.</p>
-                    </div>
-
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Your New Role in this Business *</label>
-                        <select name="previous_owner_role" required class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-amber-500 focus:outline-none">
-                            <option value="manager" selected>Manager (Recommended)</option>
-                            <option value="cashier">Cashier</option>
-                            <option value="waiter">Waiter</option>
-                            <option value="kitchen">Kitchen Staff</option>
-                            <option value="inventory">Inventory Manager</option>
-                        </select>
-                    </div>
-
-                    @if (!Auth::user()?->isSuperAdmin())
-                        <div>
-                            <label class="block font-semibold text-slate-300 mb-1">Confirm Your Current Password *</label>
-                            <input type="password" name="password" required placeholder="Enter your current password"
-                                   class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-amber-500 focus:outline-none">
-                        </div>
-                    @endif
-
-                    <div class="flex items-center justify-end gap-3 pt-2">
-                        <button type="button" @click="transferModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-                            Cancel
-                        </button>
-                        <button type="submit"
-                                onclick="return confirm('Are you completely sure you want to permanently transfer ownership of {{ addslashes($business->name) }}?');"
-                                class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition">
-                            Confirm Ownership Transfer
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL 2: EDIT STAFF MEMBER MODAL -->
-    <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
-        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs transition-opacity" @click="editModalOpen = false"></div>
-        <div class="flex min-h-full items-center justify-center p-4">
-            <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4" @click.stop>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-black text-white">Edit Staff Member</h3>
-                        <p class="text-xs text-slate-400" x-text="editingMember.name + ' (' + editingMember.email + ')'"></p>
-                    </div>
-                    <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-white text-lg">&times;</button>
-                </div>
-
-                <form method="POST" :action="'/app/staff/' + editingMember.id" class="space-y-4 text-xs">
-                    @csrf
-                    @method('PUT')
-
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Role & Permissions *</label>
-                        <select name="role" x-model="editingMember.role" required class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                            <option value="manager">Manager (Menu, Orders & Reports)</option>
-                            <option value="cashier">Cashier (POS & Fast Checkout)</option>
-                            <option value="waiter">Waiter (Table Ordering & Serving)</option>
-                            <option value="kitchen">Kitchen Staff (Kitchen Display System)</option>
-                            <option value="inventory">Inventory Manager (Stock & Recipes)</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Assigned Branch</label>
-                        <select name="branch_id" x-model="editingMember.branch_id" class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                            <option value="">All Branches</option>
-                            @foreach ($branches as $branch)
-                                <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Account Status</label>
-                        <select name="is_active" :value="editingMember.is_active ? 1 : 0" class="w-full text-xs rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2.5 focus:border-orange-500 focus:outline-none">
-                            <option value="1">Active</option>
-                            <option value="0">Disabled / Suspended</option>
-                        </select>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-3 pt-2">
-                        <button type="button" @click="editModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-                            Cancel
-                        </button>
-                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-md transition">
-                            Save Changes
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 </div>
 </x-business-layout>

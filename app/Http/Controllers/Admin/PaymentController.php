@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\SubscriptionPayment;
+use App\Services\Security\SecurityActivityService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,12 +56,13 @@ class PaymentController extends Controller
     /**
      * Verify or update payment status.
      */
-    public function updateStatus(Request $request, SubscriptionPayment $payment): RedirectResponse
+    public function updateStatus(Request $request, SubscriptionPayment $payment, SecurityActivityService $securityActivity): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:completed,pending,failed,refunded'],
         ]);
 
+        $previousStatus = $payment->status;
         $payment->update([
             'status' => $validated['status'],
             'paid_at' => $validated['status'] === 'completed' ? ($payment->paid_at ?? now()) : null,
@@ -71,6 +73,19 @@ class PaymentController extends Controller
         }
 
         $business = $payment->business ?? $payment->subscription?->business;
+
+        $securityActivity->record(
+            $request->user(),
+            'platform_payment_status_updated',
+            $request,
+            [
+                'subscription_payment_id' => $payment->id,
+                'reference' => $payment->transaction_reference,
+                'previous_status' => $previousStatus,
+                'new_status' => $validated['status'],
+            ],
+            $business?->id
+        );
         if ($business && in_array($validated['status'], ['completed', 'failed', 'refunded'], true)) {
             $statusLabel = ucfirst($validated['status']);
             app(\App\Services\Notifications\BusinessNotificationService::class)->notifyAccountAlert(

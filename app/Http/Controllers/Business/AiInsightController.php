@@ -155,9 +155,10 @@ class AiInsightController extends Controller
     /**
      * Automated Menu Quality & Data Completeness Audit.
      */
-    public function menuAudit(): View
+    public function menuAudit(Request $request): View
     {
         $business = TenantContext::get();
+        $this->accessService->authorizeArea($request->user(), $business, 'insights');
         $audit = $this->menuAuditService->auditMenu($business);
         return view('business.ai.menu_audit', compact('business', 'audit'));
     }
@@ -165,9 +166,10 @@ class AiInsightController extends Controller
     /**
      * Customer Sentiment Radar (Compliments, Complaints & Trends).
      */
-    public function sentimentRadar(): View
+    public function sentimentRadar(Request $request): View
     {
         $business = TenantContext::get();
+        $this->accessService->authorizeArea($request->user(), $business, 'insights');
         $sentiment = $this->sentimentRadarService->analyzeSentiment($business);
         return view('business.ai.sentiment', compact('business', 'sentiment'));
     }
@@ -175,9 +177,10 @@ class AiInsightController extends Controller
     /**
      * AI Upsell Pairings (Frequently Bought Together Co-purchase Matrix).
      */
-    public function upsellPairings(): View
+    public function upsellPairings(Request $request): View
     {
         $business = TenantContext::get();
+        $this->accessService->authorizeArea($request->user(), $business, 'insights');
         $pairings = $this->upsellPairingService->getPairings($business);
         return view('business.ai.upsell_pairings', compact('business', 'pairings'));
     }

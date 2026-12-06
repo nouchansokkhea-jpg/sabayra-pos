@@ -51,11 +51,11 @@
     ];
 @endphp
 
-<div class="rounded-2xl bg-[#0F1E3A] text-white p-4 sm:p-5 shadow-sm border border-[#1E3560]">
+<div class="rounded-2xl bg-navy-950 text-white p-4 sm:p-5 shadow-sm border border-slate-800">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex items-start sm:items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-black text-base shrink-0">
-                ✨
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                <x-icon name="sparkles" size="md" />
             </div>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@
         @foreach($navLinks as $item)
             @if($allowedAreas[$item['area']] ?? false)
                 <a href="{{ route($item['route']) }}"
-                   class="px-3 py-1.5 rounded-xl text-xs font-bold transition {{ $item['active'] ? 'bg-orange-500 text-white shadow-xs' : 'bg-white/5 text-slate-200 hover:bg-white/15 hover:text-white' }}">
+                   class="px-3 py-1.5 rounded-xl text-xs font-bold transition {{ $item['active'] ? 'bg-brand-500 text-white shadow-xs' : 'bg-white/5 text-slate-200 hover:bg-white/15 hover:text-white' }}">
                     {{ $item['label'] }}
                 </a>
             @endif

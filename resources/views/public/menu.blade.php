@@ -45,15 +45,32 @@
             'luxury' => '#7c3aed',
             'minimal' => '#0f172a',
         ];
-        $primaryColor = !empty($theme['primary_color']) ? $theme['primary_color'] : ($presetColors[$preset] ?? '#ea580c');
-        $fontFamily = !empty($theme['font']) ? $theme['font'] : "Inter, 'Kantumruy Pro', sans-serif";
-        $layout = $theme['layout'] ?? 'modern';
+        $primaryColor = \App\Models\Business::resolveSafeHexColor(
+            ! empty($theme['primary_color']) ? (string) $theme['primary_color'] : null,
+            $presetColors[$preset] ?? '#ea580c'
+        );
+        $fontFamily = \App\Models\Business::resolveSafeFontStack(
+            ! empty($theme['font']) ? (string) $theme['font'] : null
+        );
+        $themeLayout = $theme['layout'] ?? 'modern';
+        $layout = in_array($themeLayout, ['modern', 'grid', 'minimal'], true)
+            ? $themeLayout
+            : 'modern';
     @endphp
 
     <style>
         :root {
             --brand-primary: {{ $primaryColor }};
-            --brand-font: {!! $fontFamily !!};
+            @switch($fontFamily)
+                @case("Plus Jakarta Sans, Battambang, sans-serif")
+                    --brand-font: 'Plus Jakarta Sans', 'Battambang', sans-serif;
+                    @break
+                @case("Roboto, Siemreap, sans-serif")
+                    --brand-font: 'Roboto', 'Siemreap', sans-serif;
+                    @break
+                @default
+                    --brand-font: 'Inter', 'Kantumruy Pro', sans-serif;
+            @endswitch
         }
         body {
             font-family: var(--brand-font), sans-serif;
@@ -103,10 +120,10 @@
                 <!-- Language Switcher -->
                 <div class="flex items-center text-xs font-bold bg-black/40 backdrop-blur-md rounded-xl p-1 border border-white/10 shrink-0">
                     <a href="{{ route('locale.switch', 'en') }}"
-                       :style="app()->getLocale() === 'en' ? 'background-color: var(--brand-primary); color: #fff;' : ''"
+                       style="{{ app()->getLocale() === 'en' ? 'background-color: var(--brand-primary); color: #fff;' : '' }}"
                        class="px-2.5 py-1 rounded-lg {{ app()->getLocale() === 'en' ? 'font-bold shadow-xs' : 'text-gray-300 hover:text-white' }}">EN</a>
                     <a href="{{ route('locale.switch', 'km') }}"
-                       :style="app()->getLocale() === 'km' ? 'background-color: var(--brand-primary); color: #fff;' : ''"
+                       style="{{ app()->getLocale() === 'km' ? 'background-color: var(--brand-primary); color: #fff;' : '' }}"
                        class="px-2.5 py-1 rounded-lg font-khmer {{ app()->getLocale() === 'km' ? 'font-bold shadow-xs' : 'text-gray-300 hover:text-white' }}">ខ្មែរ</a>
                 </div>
             </div>
@@ -133,8 +150,8 @@
                 @endif
 
                 @if ($business->phone)
-                    <a href="tel:{{ $business->phone }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs text-white font-bold transition">
-                        <span>📞</span>
+                    <a href="tel:{{ $business->phone }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs text-white font-bold transition">
+                        <x-icon name="phone" size="xs" />
                         <span>{{ $business->phone }}</span>
                     </a>
                 @endif
@@ -161,8 +178,24 @@
                 @endif
 
                 <!-- Opening Hours Button -->
-                <button type="button" @click="openingHoursModalOpen = true" class="inline-flex items-center px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-bold transition cursor-pointer">
-                    🟢 Open Now • Hours ▾
+                @php
+                    $phnomNow = now('Asia/Phnom_Penh');
+                    $todayKey = strtolower($phnomNow->format('l'));
+                    $hoursSchedule = is_array($business->opening_hours) ? $business->opening_hours : [];
+                    $todayHours = $hoursSchedule[$todayKey] ?? null;
+                    $nowHm = $phnomNow->format('H:i');
+                    $openHm = $todayHours['open'] ?? '07:00';
+                    $closeHm = $todayHours['close'] ?? '22:00';
+                    $isOpenNow = ($closeHm >= $openHm)
+                        ? ($nowHm >= $openHm && $nowHm <= $closeHm)
+                        : ($nowHm >= $openHm || $nowHm <= $closeHm);
+                @endphp
+                <button type="button"
+                        @click="openingHoursModalOpen = true"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-bold transition cursor-pointer {{ $isOpenNow ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-400/30' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/30' }}">
+                    <span class="w-2 h-2 rounded-full {{ $isOpenNow ? 'bg-emerald-400' : 'bg-amber-400' }}"></span>
+                    <span>{{ $isOpenNow ? 'Open Now' : 'Closed' }} &bull; {{ $openHm }}–{{ $closeHm }}</span>
+                    <x-icon name="chevron-down" size="xs" />
                 </button>
 
                 <!-- Social Media & Messaging Links -->
@@ -315,13 +348,14 @@
         <!-- Featured Items Section -->
         @if ($featuredProducts->count() > 0)
             <div x-show="activeCategory === 'all' && (!searchQuery || searchQuery.trim() === '')">
-                <h2 class="text-base font-extrabold text-gray-900 dark:text-white flex items-center mb-4">
-                    <span class="mr-2">⭐</span> {{ __('menu.featured_items') }}
+                <h2 class="text-base font-extrabold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
+                    <x-icon name="star" size="sm" class="text-amber-500" />
+                    <span>{{ __('menu.featured_items') }}</span>
                 </h2>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                     @foreach ($featuredProducts as $item)
                         <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between cursor-pointer"
-                             @click="openProductModal({{ json_encode($item) }})">
+                             @click='openProductModal(@json($item->toPublicStorefrontPayload()))'>
                             <div class="aspect-square bg-gray-100 dark:bg-gray-700 relative overflow-hidden">
                                 @if ($item->primary_image_url)
                                     <img src="{{ $item->primary_image_url }}" alt="" class="w-full h-full object-cover">
@@ -366,9 +400,14 @@
                     <!-- Layout Option: Visual Grid Showcase -->
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 sm:gap-4">
                         @forelse ($category->products as $product)
+                            @php
+                                $searchKey = strtolower(trim($product->name_en . ' ' . $product->name_km . ' ' . $product->description_en . ' ' . $product->description_km . ' ' . $product->sku . ' ' . $product->barcode . ' ' . $product->brand));
+                                $prodBrand = strtolower((string) ($product->brand ?? ''));
+                                $prodInStock = (!$product->track_inventory || (float) $product->stock_quantity > 0) ? 'true' : 'false';
+                            @endphp
                             <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between cursor-pointer"
-                                 x-show="matchesSearch(@js(strtolower($product->name_en . ' ' . $product->name_km . ' ' . $product->description_en . ' ' . $product->description_km)))"
-                                 @click="openProductModal({{ json_encode($product) }})">
+                                 x-show="matchesItem(@js($searchKey), @js($prodBrand), {{ $prodInStock }})"
+                                 @click='openProductModal(@json($product->toPublicStorefrontPayload()))'>
                                 <div class="aspect-square bg-gray-100 dark:bg-gray-700 shrink-0 overflow-hidden relative">
                                     @if ($product->primary_image_url)
                                         <img src="{{ $product->primary_image_url }}" alt="" class="w-full h-full object-cover">
@@ -405,9 +444,14 @@
                     <!-- Layout Option: Minimal Compact List -->
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 shadow-xs divide-y divide-gray-100 dark:divide-gray-700/60 overflow-hidden">
                         @forelse ($category->products as $product)
+                            @php
+                                $searchKey = strtolower(trim($product->name_en . ' ' . $product->name_km . ' ' . $product->description_en . ' ' . $product->description_km . ' ' . $product->sku . ' ' . $product->barcode . ' ' . $product->brand));
+                                $prodBrand = strtolower((string) ($product->brand ?? ''));
+                                $prodInStock = (!$product->track_inventory || (float) $product->stock_quantity > 0) ? 'true' : 'false';
+                            @endphp
                             <div class="p-3 hover:bg-gray-50/50 dark:hover:bg-gray-750 transition flex items-center justify-between gap-3 cursor-pointer"
-                                 x-show="matchesSearch(@js(strtolower($product->name_en . ' ' . $product->name_km . ' ' . $product->description_en . ' ' . $product->description_km)))"
-                                 @click="openProductModal({{ json_encode($product) }})">
+                                 x-show="matchesItem(@js($searchKey), @js($prodBrand), {{ $prodInStock }})"
+                                 @click='openProductModal(@json($product->toPublicStorefrontPayload()))'>
                                 <div class="flex items-center gap-3 min-w-0">
                                     <div class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 shrink-0 overflow-hidden">
                                         @if ($product->primary_image_url)
@@ -447,7 +491,7 @@
                             @endphp
                             <div class="p-3 sm:p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 shadow-xs hover:shadow-md transition flex items-center space-x-3.5 cursor-pointer"
                                  x-show="matchesItem(@js($searchKey), @js($prodBrand), {{ $prodInStock }})"
-                                 @click="openProductModal({{ json_encode($product) }})">
+                                 @click='openProductModal(@json($product->toPublicStorefrontPayload()))'>
                                 <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-gray-100 dark:bg-gray-700 shrink-0 overflow-hidden relative">
                                     @if ($product->primary_image_url)
                                         <img src="{{ $product->primary_image_url }}" alt="" class="w-full h-full object-cover">
@@ -662,19 +706,37 @@
                             <template x-for="(item, index) in cart" :key="index">
                                 <div class="pt-3 first:pt-0 flex items-start justify-between gap-2 text-xs">
                                     <div class="min-w-0">
-                                        <p class="font-bold text-gray-900 dark:text-white" x-text="item.product_name"></p>
+                                        <p class="font-bold text-gray-900 dark:text-white font-khmer" x-text="item.product_name"></p>
                                         <template x-if="item.variant_name">
                                             <p class="text-[11px] text-gray-600 dark:text-gray-300 font-medium" x-text="'Size: ' + item.variant_name"></p>
                                         </template>
+                                        <template x-if="Array.isArray(item.addon_names) && item.addon_names.length > 0">
+                                            <p class="text-[11px] text-gray-500 dark:text-gray-400" x-text="'+ ' + item.addon_names.join(', ')"></p>
+                                        </template>
+                                        <template x-if="item.options">
+                                            <p class="text-[10px] text-gray-500 dark:text-gray-400" x-text="[item.options.temp, item.options.sugar, item.options.ice].filter(Boolean).join(' · ')"></p>
+                                        </template>
                                         <p class="font-bold mt-0.5" style="color: var(--brand-primary);" x-text="'$' + (item.unit_price * item.quantity).toFixed(2)"></p>
                                     </div>
-                                    <div class="flex items-center space-x-2 shrink-0">
-                                        <span class="font-bold text-gray-900 dark:text-white" x-text="'x' + item.quantity"></span>
-                                        <button type="button" @click="cart.splice(index, 1); saveCart();" class="text-red-500 hover:text-red-700 font-bold ml-2 p-1">✕</button>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button type="button"
+                                                @click="decrementCartItem(index)"
+                                                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white font-bold flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700"
+                                                aria-label="Decrease quantity">&minus;</button>
+                                        <span class="min-w-[1.5rem] text-center font-bold text-gray-900 dark:text-white" x-text="item.quantity"></span>
+                                        <button type="button"
+                                                @click="incrementCartItem(index)"
+                                                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white font-bold flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700"
+                                                aria-label="Increase quantity">+</button>
+                                        <button type="button" @click="cart.splice(index, 1); saveCart();" class="text-rose-500 hover:text-rose-700 font-bold ml-1 p-1" aria-label="Remove item">
+                                            <x-icon name="x" size="xs" />
+                                        </button>
                                     </div>
                                 </div>
                             </template>
                         </div>
+
+                        <div x-show="checkoutError" x-cloak class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300" x-text="checkoutError"></div>
 
                         @php
                             $publicOrderLabels = ['dine_in' => 'Dine-In', 'takeaway' => 'Pickup / Takeaway', 'delivery' => 'Delivery'];
@@ -796,8 +858,9 @@
             <div class="relative w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-white dark:bg-gray-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800" @click.outside="openingHoursModalOpen = false">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                     <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <span>🕒 Opening Hours</span>
-                        <span class="text-xs font-normal text-slate-500">/ ម៉ោងដំណើរការ</span>
+                        <x-icon name="clock" size="sm" class="text-brand-500" />
+                        <span>Opening Hours</span>
+                        <span class="text-xs font-normal text-slate-500 font-khmer">/ ម៉ោងដំណើរការ</span>
                     </h3>
                     <button type="button" @click="openingHoursModalOpen = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -863,8 +926,8 @@
                 modalSelectedAddonIds: [],
                 modalDrinkOptions: { temp: 'Iced', sugar: '50%', ice: 'Normal' },
                 modalQuantity: 1,
-                orderType: '{{ $defaultPublicOrderType }}',
-                tableNumber: '{{ $tableNumber ?? "" }}',
+                orderType: @js($defaultPublicOrderType),
+                tableNumber: @js((string) ($tableNumber ?? '')),
                 scheduledFor: '',
                 deliveryAddress: '',
                 customerName: localStorage.getItem('customer_name') || '',
@@ -873,6 +936,7 @@
                 pricingConfig: @json($menuPricingConfigJson),
                 paymentMethod: '',
                 isSubmitting: false,
+                checkoutError: '',
 
                 init() {
                     this.syncSelectedPaymentMethod();
@@ -965,8 +1029,18 @@
                         }
                     }
 
-                    // Addons
+                    // Addons (include addon prices in unit_price and store names for drawer)
                     const addons = [...this.modalSelectedAddonIds];
+                    const addonNames = [];
+                    if (addons.length > 0 && Array.isArray(this.selectedProduct.addons)) {
+                        addons.forEach((aid) => {
+                            const found = this.selectedProduct.addons.find(a => String(a.id) === String(aid));
+                            if (found) {
+                                basePrice += parseFloat(found.price || 0);
+                                addonNames.push(found.name_en);
+                            }
+                        });
+                    }
                     const showDrinkOpts = {{ $showDrinkCustomizer ? 'true' : 'false' }};
 
                     this.cart.push({
@@ -975,8 +1049,9 @@
                         variant_id: this.modalSelectedVariantId,
                         variant_name: variantName,
                         addons: addons,
+                        addon_names: addonNames,
                         options: showDrinkOpts ? { ...this.modalDrinkOptions } : null,
-                        unit_price: basePrice,
+                        unit_price: Math.round(basePrice * 100) / 100,
                         quantity: this.modalQuantity,
                     });
 
@@ -984,29 +1059,55 @@
                     this.productModalOpen = false;
                 },
 
+                incrementCartItem(index) {
+                    if (!this.cart[index]) return;
+                    this.cart[index].quantity += 1;
+                    this.saveCart();
+                },
+
+                decrementCartItem(index) {
+                    if (!this.cart[index]) return;
+                    if (this.cart[index].quantity > 1) {
+                        this.cart[index].quantity -= 1;
+                    } else {
+                        this.cart.splice(index, 1);
+                    }
+                    this.saveCart();
+                },
+
+                notifyCustomer(msg, type = 'error') {
+                    this.checkoutError = type === 'error' ? msg : '';
+                    if (typeof window.sbToast === 'function') {
+                        window.sbToast(msg, type);
+                    } else {
+                        window.dispatchEvent(new CustomEvent('notify', { detail: { message: msg, type } }));
+                    }
+                },
+
                 async submitOrder() {
+                    this.checkoutError = '';
                     if (this.cart.length === 0) {
-                        alert('Your cart is empty. Please add items to your cart.');
+                        this.notifyCustomer('Your cart is empty. Please add items to your cart.');
                         return;
                     }
 
                     if (!this.customerName || this.customerName.trim() === '') {
-                        alert('Please enter your name.');
+                        this.notifyCustomer('Please enter your name.');
                         return;
                     }
 
                     if (!this.customerPhone || this.customerPhone.trim() === '') {
-                        alert('Please enter your phone number.');
+                        this.notifyCustomer('Please enter your phone number.');
                         return;
                     }
 
                     if (this.orderType === 'dine_in' && (!this.tableNumber || this.tableNumber.trim() === '')) {
-                        alert('Please enter your table number for Dine-In.');
+                        this.notifyCustomer('Please enter your table number for Dine-In.');
                         return;
                     }
 
                     if (this.orderType === 'delivery' && (!this.deliveryAddress || this.deliveryAddress.trim() === '')) {
-                        alert('Please enter your delivery address.');
+                        this.notifyCustomer('Please enter your delivery address.');
                         return;
                     }
 
@@ -1044,11 +1145,11 @@
                             this.cart = [];
                             window.location.href = data.redirect_url;
                         } else {
-                            alert(data.error || data.message || 'Failed to submit order. Please check your details.');
+                            this.notifyCustomer(data.error || data.message || 'Failed to submit order. Please check your details.');
                         }
                     } catch (e) {
                         console.error('Order submission error:', e);
-                        alert('Connection error. Please try again.');
+                        this.notifyCustomer('Connection error. Please try again.');
                     } finally {
                         this.isSubmitting = false;
                     }
@@ -1056,5 +1157,6 @@
             };
         }
     </script>
+    <x-toast-container />
 </body>
 </html>

@@ -33,7 +33,12 @@ class CouponController extends Controller
             'code' => 'required|string|max:50|alpha_dash',
             'description' => 'nullable|string|max:255',
             'discount_type' => 'required|in:percentage,fixed',
-            'discount_value' => 'required|numeric|min:0.1',
+            'discount_value' => array_values(array_filter([
+                'required',
+                'numeric',
+                'min:0.1',
+                $request->input('discount_type') === 'percentage' ? 'max:100' : null,
+            ])),
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_discount_amount' => 'nullable|numeric|min:0',
             'usage_limit' => 'nullable|integer|min:1',

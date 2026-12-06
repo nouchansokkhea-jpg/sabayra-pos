@@ -35,6 +35,14 @@ class SecurityLog extends Model
                 $log->created_at = now();
             }
         });
+
+        static::updating(function (): void {
+            throw new \LogicException('Security audit logs are append-only and cannot be modified.');
+        });
+
+        static::deleting(function (): void {
+            throw new \LogicException('Security audit logs are immutable and cannot be deleted via application models.');
+        });
     }
 
     public function user(): BelongsTo

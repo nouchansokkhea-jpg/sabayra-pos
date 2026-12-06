@@ -7,6 +7,7 @@ use App\Models\Business;
 use App\Models\BusinessPaymentConfig;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
+use App\Services\Notifications\BusinessNotificationService;
 use App\Services\Payment\AbaPayWayService;
 use App\Services\Payment\BakongKhqrService;
 use App\Services\Payment\PaymentGatewayVisibilityService;
@@ -79,6 +80,11 @@ class CustomerOrderPaymentController extends Controller
                 $validated['customer_reference'] ?? null,
                 $validated['customer_note'] ?? null,
                 $request->ip()
+            );
+
+            app(BusinessNotificationService::class)->notifyPaymentProofSubmitted(
+                $order->fresh(['business', 'table', 'branch']),
+                $proof
             );
         } catch (InvalidArgumentException $e) {
             if ($request->expectsJson()) {

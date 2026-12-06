@@ -39,9 +39,9 @@ class AiAccessService
 
         return match ($area) {
             'settings' => $user->canManageBusinessSettings($business),
-            'assistant', 'sales_prediction', 'usage', 'insights' => $user->checkPermissionTo('view_business_reports'),
-            'menu_creator', 'marketing_studio' => $user->checkPermissionTo('manage_products'),
-            'inventory_forecast' => $role === 'inventory' || $user->checkPermissionTo('manage_inventory'),
+            'assistant', 'sales_prediction', 'usage', 'insights' => $user->hasBusinessPermission($business, 'view_business_reports'),
+            'menu_creator', 'marketing_studio' => $user->hasBusinessPermission($business, 'manage_products'),
+            'inventory_forecast' => $role === 'inventory' || $user->hasBusinessPermission($business, 'manage_inventory'),
             'overview' => $this->canAccess($user, $business, 'assistant')
                 || $this->canAccess($user, $business, 'menu_creator')
                 || $this->canAccess($user, $business, 'inventory_forecast')

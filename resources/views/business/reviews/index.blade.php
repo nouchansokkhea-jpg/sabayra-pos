@@ -1,68 +1,77 @@
 <x-business-layout title="Customer Reviews" heading="Customer Reviews & Ratings">
 <div class="space-y-6">
-
-    @if (session('status'))
-        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-            {{ session('status') }}
-        </div>
-    @endif
+    <x-page-header
+        title="Customer Reviews & Ratings"
+        description="Monitor diner feedback, track your 5-star reputation, and respond to public reviews."
+    />
 
     <!-- Review Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">Average Rating</span>
-            <p class="text-2xl font-black text-amber-500 mt-1">{{ $stats['average_rating'] }} / 5.0 ★</p>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="sb-card p-5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Average Rating</span>
+            <p class="text-2xl font-extrabold text-amber-500 mt-1 tabular-nums flex items-center gap-1.5">
+                <span>{{ $stats['average_rating'] }} / 5.0</span>
+                <x-icon name="star" size="md" class="fill-amber-400 text-amber-500" />
+            </p>
         </div>
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">Total Reviews</span>
-            <p class="text-2xl font-black text-gray-900 dark:text-white mt-1">{{ $stats['total_reviews'] }}</p>
+        <div class="sb-card p-5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Reviews</span>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">{{ $stats['total_reviews'] }}</p>
         </div>
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">5-Star Feedback</span>
-            <p class="text-2xl font-black text-emerald-600 mt-1">{{ $stats['five_star_count'] }}</p>
+        <div class="sb-card p-5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">5-Star Feedback</span>
+            <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['five_star_count'] }}</p>
         </div>
-        <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase">Pending Reply</span>
-            <p class="text-2xl font-black text-blue-500 mt-1">{{ $stats['pending_responses'] }}</p>
+        <div class="sb-card p-5">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pending Reply</span>
+            <p class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['pending_responses'] }}</p>
         </div>
     </div>
 
     <!-- Reviews Listing -->
-    <div class="space-y-4">
-        @forelse ($reviews as $rev)
-            <div class="p-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xs space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $rev->customer_name }}</span>
-                        <span class="text-xs text-amber-500 font-bold ml-2">{{ str_repeat('★', $rev->rating) }}{{ str_repeat('☆', 5 - $rev->rating) }}</span>
+    @if ($reviews->isEmpty())
+        <x-empty-state
+            icon="star"
+            title="No customer reviews yet"
+            description="Once customers submit feedback through your digital storefront, reviews will appear here for public reply."
+        />
+    @else
+        <div class="space-y-4">
+            @foreach ($reviews as $rev)
+                <div class="sb-card p-5 sm:p-6 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-slate-900 dark:text-white text-sm">{{ $rev->customer_name }}</span>
+                            <span class="inline-flex items-center gap-0.5 text-amber-500 text-xs font-bold" aria-label="{{ $rev->rating }} out of 5 stars">
+                                {{ str_repeat('★', $rev->rating) }}{{ str_repeat('☆', 5 - $rev->rating) }}
+                            </span>
+                        </div>
+                        <span class="text-xs text-slate-400">{{ $rev->created_at->diffForHumans() }}</span>
                     </div>
-                    <span class="text-[10px] text-slate-400">{{ $rev->created_at->diffForHumans() }}</span>
+
+                    <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{{ $rev->comment }}</p>
+
+                    @if ($rev->merchant_response)
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 text-xs">
+                            <span class="font-bold text-brand-600 dark:text-brand-400 text-[11px] uppercase tracking-wider">
+                                Your Response &middot; {{ $rev->responded_at ? $rev->responded_at->diffForHumans() : '' }}
+                            </span>
+                            <p class="text-slate-700 dark:text-slate-300 mt-1 text-sm">{{ $rev->merchant_response }}</p>
+                        </div>
+                    @else
+                        <form method="POST" action="{{ route('business.reviews.respond', $rev) }}" class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                            @csrf
+                            <input type="text" name="merchant_response" placeholder="Write a polite reply to this customer..." required
+                                   aria-label="Reply to {{ $rev->customer_name }}" class="sb-input flex-1" />
+                            <button type="submit" class="sb-btn-primary shrink-0">
+                                <x-icon name="message-square" size="xs" />
+                                <span>Reply Publicly</span>
+                            </button>
+                        </form>
+                    @endif
                 </div>
-
-                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{{ $rev->comment }}</p>
-
-                <!-- Merchant Response Section -->
-                @if ($rev->merchant_response)
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700/40 text-xs">
-                        <span class="font-bold text-orange-500 text-[10px] uppercase">Your Response &bull; {{ $rev->responded_at ? $rev->responded_at->diffForHumans() : '' }}</span>
-                        <p class="text-slate-600 dark:text-slate-300 mt-1">{{ $rev->merchant_response }}</p>
-                    </div>
-                @else
-                    <form method="POST" action="{{ route('business.reviews.respond', $rev) }}" class="pt-2 flex gap-2">
-                        @csrf
-                        <input type="text" name="merchant_response" placeholder="Reply to customer publicly..." required class="flex-1 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-900 dark:text-white" />
-                        <button type="submit" class="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-xs">
-                            Reply
-                        </button>
-                    </form>
-                @endif
-            </div>
-        @empty
-            <div class="p-12 text-center text-xs text-slate-400 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60">
-                No customer reviews yet. Guests can leave ratings directly on your digital storefront!
-            </div>
-        @endforelse
-    </div>
-
+            @endforeach
+        </div>
+    @endif
 </div>
 </x-business-layout>

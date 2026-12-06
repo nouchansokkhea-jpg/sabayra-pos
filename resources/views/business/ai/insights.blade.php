@@ -10,17 +10,20 @@
         </div>
     @endif
 
-    <div class="p-5 bg-gradient-to-r from-[#0F1E3A] via-gray-900 to-orange-950/40 border border-amber-500/30 rounded-2xl shadow-xs text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="p-5 bg-gradient-to-r from-navy-950 via-slate-900 to-brand-950/60 border border-amber-500/30 rounded-2xl shadow-xs text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center space-x-3">
-            <span class="text-3xl">💡</span>
+            <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                <x-icon name="sparkles" size="lg" />
+            </div>
             <div>
                 <h3 class="text-base font-black text-white">SABAYRA AI Business Intelligence</h3>
                 <p class="text-xs text-slate-300 mt-1">Weekly summaries synthesized strictly from {{ $business->name }}'s verified sales volume, order trends, product velocity, and inventory alerts.</p>
             </div>
         </div>
         <button type="button" @click="generateBrief()" :disabled="loading"
-                class="shrink-0 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-700 transition cursor-pointer disabled:opacity-50">
-            <span x-text="loading ? 'Generating Brief...' : '✨ Generate Persistent AI Brief (2 Credits)'"></span>
+                class="shrink-0 sb-btn-primary">
+            <x-icon name="sparkles" size="xs" />
+            <span x-text="loading ? 'Generating Brief...' : 'Generate Persistent AI Brief (2 Credits)'"></span>
         </button>
     </div>
 

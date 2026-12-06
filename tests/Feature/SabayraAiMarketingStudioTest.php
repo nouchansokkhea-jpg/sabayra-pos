@@ -115,6 +115,6 @@ class SabayraAiMarketingStudioTest extends TestCase
         $this->actingAs($ownerB)
             ->withSession(['active_business_id' => $businessB->id])
             ->delete(route('business.ai.marketing.destroy', $draft))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 }

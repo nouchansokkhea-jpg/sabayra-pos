@@ -240,8 +240,10 @@ class AIManager
 
         try {
             $loopRequest = $request;
+            $maxRounds = min(4, max(1, $maxRounds));
+            $maxTotalToolCalls = 8;
 
-            for ($round = 1; $round <= max(1, $maxRounds); $round++) {
+            for ($round = 1; $round <= $maxRounds; $round++) {
                 $turnResponse = $driver->complete($loopRequest->withMessages($messages), $runtime);
                 $totalPromptTokens += $turnResponse->promptTokens;
                 $totalCompletionTokens += $turnResponse->completionTokens;
@@ -259,7 +261,11 @@ class AIManager
                     'tool_calls' => $turnResponse->toolCalls,
                 ];
 
-                foreach ($turnResponse->toolCalls as $call) {
+                foreach (array_slice($turnResponse->toolCalls, 0, 3) as $call) {
+                    if (count($executedTools) >= $maxTotalToolCalls) {
+                        break 2;
+                    }
+
                     $toolResult = $toolExecutor($call['name'], $call['arguments']);
                     $executedTools[] = [
                         'name' => $call['name'],
@@ -334,8 +340,21 @@ class AIManager
         }
 
         $providerConfig = config("ai.providers.{$provider}", []);
-        $resolvedModel = filled($model)
-            ? (string) $model
+        $allowedModels = array_keys((array) ($providerConfig['models'] ?? []));
+        $candidateModel = filled($model) ? trim((string) $model) : '';
+
+        if ($candidateModel !== '' && (! in_array($candidateModel, $allowedModels, true) || preg_match('/^[A-Za-z0-9._-]+$/', $candidateModel) !== 1)) {
+            return [
+                'ok' => false,
+                'provider' => $provider,
+                'model' => $candidateModel,
+                'latency_ms' => 0,
+                'message' => 'The selected AI model is not on the configured provider allowlist.',
+            ];
+        }
+
+        $resolvedModel = $candidateModel !== ''
+            ? $candidateModel
             : (string) ($providerConfig['default_model'] ?? ($provider === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'));
         $apiKey = filled($overrideApiKey) ? trim((string) $overrideApiKey) : $this->resolveApiKey($provider);
 

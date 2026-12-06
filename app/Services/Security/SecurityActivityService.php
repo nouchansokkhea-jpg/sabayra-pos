@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Notifications\BusinessNotificationService;
 use App\Services\Tenant\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class SecurityActivityService
 {
@@ -28,9 +29,17 @@ class SecurityActivityService
         $userAgent = $request->userAgent();
         $parsedAgent = $this->parseUserAgent($userAgent);
 
+        $isPlatformScopedEvent = str_starts_with($eventType, 'platform_') || str_starts_with($eventType, 'admin_');
         $resolvedBusinessId = $businessId
-            ?? ($request->hasSession() ? $request->session()->get('active_business_id') : null)
-            ?? TenantContext::get()?->id;
+            ?? ($isPlatformScopedEvent ? null : (($request->hasSession() ? $request->session()->get('active_business_id') : null) ?? TenantContext::get()?->id));
+
+        if (is_string($resolvedBusinessId) && $resolvedBusinessId !== '') {
+            if (! Business::whereKey($resolvedBusinessId)->exists()) {
+                $resolvedBusinessId = null;
+            }
+        } else {
+            $resolvedBusinessId = null;
+        }
 
         if ($user instanceof User && $eventType === 'login_success' && ! empty($ipAddress)) {
             $hasPreviousLogins = SecurityLog::where('user_id', $user->id)
@@ -280,18 +289,22 @@ class SecurityActivityService
         }
 
         $ownedBusiness = Business::where('owner_id', $user->id)->first();
+        $safeIp = $ipAddress ?? 'unknown IP';
+        $message = $eventType === 'login_locked'
+            ? "Sign-in attempts for your account were temporarily rate-limited from {$safeIp} ({$deviceLabel})."
+            : "{$user->failed_login_attempts} failed sign-in attempt(s) detected for your account from {$safeIp} ({$deviceLabel}).";
+
         if (! $ownedBusiness) {
+            if ($user->isSuperAdmin()) {
+                $this->sendDirectSecurityEmail($user, 'SABAYRA Admin Security Alert: Unusual Sign-In Activity', $message);
+            }
+
             return;
         }
 
         if (! (bool) BusinessSetting::getValue($ownedBusiness->id, 'security.alert_failed_logins', true)) {
             return;
         }
-
-        $safeIp = $ipAddress ?? 'unknown IP';
-        $message = $eventType === 'login_locked'
-            ? "Sign-in attempts for your account were temporarily rate-limited from {$safeIp} ({$deviceLabel})."
-            : "{$user->failed_login_attempts} failed sign-in attempt(s) detected for your account from {$safeIp} ({$deviceLabel}).";
 
         app(BusinessNotificationService::class)->notifyAccountAlert(
             $ownedBusiness,
@@ -304,7 +317,14 @@ class SecurityActivityService
     private function dispatchUnfamiliarIpAlertIfNeeded(User $user, ?string $ipAddress, string $deviceLabel): void
     {
         $ownedBusiness = Business::where('owner_id', $user->id)->first();
+        $safeIp = $ipAddress ?? 'unknown IP';
+        $message = "Your SABAYRA account signed in from a previously unseen IP ({$safeIp}, {$deviceLabel}).";
+
         if (! $ownedBusiness) {
+            if ($user->isSuperAdmin()) {
+                $this->sendDirectSecurityEmail($user, 'SABAYRA Admin Security Alert: New IP Sign-In', $message);
+            }
+
             return;
         }
 
@@ -312,13 +332,26 @@ class SecurityActivityService
             return;
         }
 
-        $safeIp = $ipAddress ?? 'unknown IP';
-
         app(BusinessNotificationService::class)->notifyAccountAlert(
             $ownedBusiness,
             'New IP Sign-In Detected',
-            "Your SABAYRA account signed in from a previously unseen IP ({$safeIp}, {$deviceLabel}).",
+            $message,
             "new_ip:{$user->id}:{$safeIp}",
         );
+    }
+
+    private function sendDirectSecurityEmail(User $user, string $subject, string $body): void
+    {
+        try {
+            if (empty($user->email)) {
+                return;
+            }
+
+            Mail::raw($body, static function ($mail) use ($user, $subject): void {
+                $mail->to($user->email)->subject($subject);
+            });
+        } catch (\Throwable) {
+            // Non-blocking alert fallback
+        }
     }
 }

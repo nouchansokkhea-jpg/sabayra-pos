@@ -93,8 +93,9 @@
                 <div x-show="errorMessage" x-cloak class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200" x-text="errorMessage"></div>
 
                 <button type="button" @click="generateCampaign()" :disabled="loading"
-                        class="w-full rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-700 transition cursor-pointer disabled:opacity-50">
-                    <span x-text="loading ? 'Generating Campaign...' : '✨ Generate Marketing Copy (1 Credit)'"></span>
+                        class="sb-btn-primary w-full justify-center">
+                    <x-icon name="sparkles" size="sm" />
+                    <span x-text="loading ? 'Generating Campaign...' : 'Generate Marketing Copy (1 Credit)'"></span>
                 </button>
             </div>
 
@@ -162,7 +163,9 @@
                                 </p>
                                 <p class="text-[11px] text-slate-500 dark:text-gray-400 truncate">{{ $camp->structured_output['headline_km'] ?? $camp->output_text }}</p>
                             </div>
-                            <form method="POST" action="{{ route('business.ai.marketing.destroy', $camp) }}" onsubmit="return confirm('Delete this marketing draft?')">
+                            <form method="POST"
+                                  action="{{ route('business.ai.marketing.destroy', $camp) }}"
+                                  onsubmit="return confirm(@js('Delete this marketing draft?'))">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>

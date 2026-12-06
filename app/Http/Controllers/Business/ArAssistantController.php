@@ -46,8 +46,8 @@ class ArAssistantController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'product_id' => 'nullable|uuid|exists:products,id',
-            'asset_url' => 'required|url',
+            'product_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('products', 'id')->where('business_id', $business->id)],
+            'asset_url' => 'required|url:http,https|max:1000',
             'format' => 'required|in:glb,gltf,usdz',
         ]);
 

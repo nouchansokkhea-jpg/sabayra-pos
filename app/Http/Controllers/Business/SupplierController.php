@@ -64,10 +64,10 @@ class SupplierController extends Controller
         $business = TenantContext::get();
 
         $validated = $request->validate([
-            'supplier_id' => 'required|uuid|exists:suppliers,id',
+            'supplier_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('suppliers', 'id')->where('business_id', $business->id)],
             'notes' => 'nullable|string|max:500',
             'items' => 'required|array|min:1',
-            'items.*.inventory_item_id' => 'required|uuid|exists:inventory_items,id',
+            'items.*.inventory_item_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('inventory_items', 'id')->where('business_id', $business->id)],
             'items.*.quantity' => 'required|numeric|min:0.001',
             'items.*.unit_cost' => 'required|numeric|min:0',
         ]);
@@ -119,19 +119,24 @@ class SupplierController extends Controller
             'status' => 'required|in:draft,sent,received,cancelled',
         ]);
 
-        $po->update([
-            'status' => $validated['status'],
-            'received_at' => $validated['status'] === 'received' ? now() : $po->received_at,
-        ]);
+        $previousStatus = $po->status;
+        $alreadyReceived = $po->received_at !== null || $previousStatus === 'received';
 
-        // If marked received, automatically add stock to inventory
-        if ($validated['status'] === 'received') {
-            foreach ($po->items as $item) {
-                if ($item->inventoryItem) {
-                    $item->inventoryItem->increment('current_stock', $item->quantity);
+        DB::transaction(function () use ($po, $validated, $alreadyReceived): void {
+            $po->update([
+                'status' => $validated['status'],
+                'received_at' => $validated['status'] === 'received' ? ($po->received_at ?? now()) : $po->received_at,
+            ]);
+
+            // Idempotent stock increment: only add stock once on initial transition into 'received'
+            if ($validated['status'] === 'received' && ! $alreadyReceived) {
+                foreach ($po->items as $item) {
+                    if ($item->inventoryItem && $item->inventoryItem->business_id === $po->business_id) {
+                        $item->inventoryItem->increment('current_stock', $item->quantity);
+                    }
                 }
             }
-        }
+        });
 
         return back()->with('status', "Purchase Order status updated to {$validated['status']}.");
     }

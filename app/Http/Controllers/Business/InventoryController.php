@@ -114,6 +114,8 @@ class InventoryController extends Controller
      */
     public function update(Request $request, InventoryItem $inventory): RedirectResponse
     {
+        abort_if($inventory->business_id !== TenantContext::id(), 403);
+
         $validated = $request->validate([
             'name_en' => ['required', 'string', 'max:150'],
             'name_km' => ['nullable', 'string', 'max:150'],
@@ -134,6 +136,7 @@ class InventoryController extends Controller
     public function adjustStock(Request $request, InventoryItem $inventory): RedirectResponse
     {
         $business = TenantContext::get();
+        abort_if($inventory->business_id !== $business->id, 403);
 
         $validated = $request->validate([
             'type' => ['required', 'string', 'in:in,out,adjustment,waste'],
@@ -142,8 +145,13 @@ class InventoryController extends Controller
         ]);
 
         $stockTransition = DB::transaction(function () use ($business, $inventory, $validated): array {
+            $lockedItem = InventoryItem::where('business_id', $business->id)
+                ->whereKey($inventory->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $qty = (float) $validated['quantity'];
-            $current = (float) $inventory->current_stock;
+            $current = (float) $lockedItem->current_stock;
             $newBalance = $current;
             $delta = $qty;
 
@@ -159,16 +167,16 @@ class InventoryController extends Controller
                 $delta = $qty - $current;
             }
 
-            $inventory->update(['current_stock' => $newBalance]);
+            $lockedItem->update(['current_stock' => $newBalance]);
 
             InventoryMovement::create([
                 'business_id' => $business->id,
-                'inventory_item_id' => $inventory->id,
+                'inventory_item_id' => $lockedItem->id,
                 'user_id' => Auth::id(),
                 'type' => $validated['type'],
                 'quantity' => $delta,
                 'balance_after' => $newBalance,
-                'cost_per_unit' => $inventory->unit_cost,
+                'cost_per_unit' => $lockedItem->unit_cost,
                 'reason' => $validated['reason'] ?? "Stock adjustment ({$validated['type']})",
                 'created_at' => now(),
             ]);
@@ -187,6 +195,7 @@ class InventoryController extends Controller
      */
     public function destroy(InventoryItem $inventory): RedirectResponse
     {
+        abort_if($inventory->business_id !== TenantContext::id(), 403);
         $name = $inventory->name_en;
         $inventory->delete();
 

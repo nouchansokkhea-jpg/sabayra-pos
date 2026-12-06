@@ -29,6 +29,11 @@ class PaymentProofService
     ];
 
     /**
+     * Maximum number of proof uploads accepted for a single order (anti-abuse / storage exhaustion guard).
+     */
+    public const MAX_PROOFS_PER_ORDER = 5;
+
+    /**
      * Store a validated customer payment proof securely on private disk and set order status to pending_verification.
      * Never marks an order as paid automatically on upload.
      */
@@ -55,55 +60,77 @@ class PaymentProofService
         $safeExt = self::ALLOWED_MIME_MAP[$detectedMime];
         $relativePath = "payment-proofs/{$order->business_id}/{$order->id}/" . Str::uuid() . ".{$safeExt}";
         $encodedContent = base64_encode($bytes);
+        $customerReference = $customerReference !== null ? Str::limit(trim(strip_tags($customerReference)), 100, '') : null;
+        $customerNote = $customerNote !== null ? Str::limit(trim(strip_tags($customerNote)), 500, '') : null;
 
-        Storage::disk('local')->put($relativePath, $bytes);
+        try {
+            return DB::transaction(function () use ($order, $file, $bytes, $detectedMime, $relativePath, $encodedContent, $customerReference, $customerNote, $ipAddress): PaymentProof {
+                $lockedOrder = Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-        return DB::transaction(function () use ($order, $file, $detectedMime, $relativePath, $encodedContent, $customerReference, $customerNote, $ipAddress): PaymentProof {
-            $tx = PaymentTransaction::withoutGlobalScopes()->create([
-                'business_id' => $order->business_id,
-                'order_id' => $order->id,
-                'gateway' => $order->payment_method ?: 'bank_transfer',
-                'reference_number' => $customerReference ?: ('PROOF-' . gmdate('YmdHis') . '-' . strtoupper(Str::random(5))),
-                'amount' => $order->currency === 'KHR' ? $order->total_khr : $order->total_amount,
-                'currency' => $order->currency ?: 'USD',
-                'status' => 'pending_verification',
-                'idempotency_key' => 'proof:' . Str::uuid(),
-                'notes' => $customerNote,
-            ]);
+                if ($lockedOrder->payment_status === 'paid') {
+                    throw new InvalidArgumentException('This order has already been paid.');
+                }
 
-            $proof = PaymentProof::withoutGlobalScopes()->create([
-                'business_id' => $order->business_id,
-                'order_id' => $order->id,
-                'payment_transaction_id' => $tx->id,
-                'payment_method' => $order->payment_method ?: 'bank_transfer',
-                'file_path' => $relativePath,
-                'original_filename' => Str::limit(basename((string) $file->getClientOriginalName()), 240),
-                'mime_type' => $detectedMime,
-                'file_size' => (int) $file->getSize(),
-                'encoded_content' => $encodedContent,
-                'customer_reference' => $customerReference ? trim($customerReference) : null,
-                'customer_note' => $customerNote ? trim($customerNote) : null,
-                'status' => 'pending',
-                'uploaded_ip' => $ipAddress,
-            ]);
+                $existingProofs = PaymentProof::withoutGlobalScopes()->where('order_id', $lockedOrder->id);
 
-            if ($order->payment_status !== 'paid') {
-                $order->update([
+                if ((clone $existingProofs)->where('status', 'pending')->exists()) {
+                    throw new InvalidArgumentException('A payment proof for this order is already awaiting merchant review.');
+                }
+
+                if ((clone $existingProofs)->count() >= self::MAX_PROOFS_PER_ORDER) {
+                    throw new InvalidArgumentException('The maximum number of payment proof uploads for this order has been reached. Please contact the merchant.');
+                }
+
+                Storage::disk('local')->put($relativePath, $bytes);
+
+                $tx = PaymentTransaction::withoutGlobalScopes()->create([
+                    'business_id' => $lockedOrder->business_id,
+                    'order_id' => $lockedOrder->id,
+                    'gateway' => $lockedOrder->payment_method ?: 'bank_transfer',
+                    'reference_number' => $customerReference ?: ('PROOF-' . gmdate('YmdHis') . '-' . strtoupper(Str::random(5))),
+                    'amount' => $lockedOrder->currency === 'KHR' ? $lockedOrder->total_khr : $lockedOrder->total_amount,
+                    'currency' => $lockedOrder->currency ?: 'USD',
+                    'status' => 'pending_verification',
+                    'idempotency_key' => 'proof:' . Str::uuid(),
+                    'notes' => $customerNote,
+                ]);
+
+                $proof = PaymentProof::withoutGlobalScopes()->create([
+                    'business_id' => $lockedOrder->business_id,
+                    'order_id' => $lockedOrder->id,
+                    'payment_transaction_id' => $tx->id,
+                    'payment_method' => $lockedOrder->payment_method ?: 'bank_transfer',
+                    'file_path' => $relativePath,
+                    'original_filename' => Str::limit(basename((string) $file->getClientOriginalName()), 240),
+                    'mime_type' => $detectedMime,
+                    'file_size' => (int) $file->getSize(),
+                    'encoded_content' => $encodedContent,
+                    'customer_reference' => $customerReference ?: null,
+                    'customer_note' => $customerNote ?: null,
+                    'status' => 'pending',
+                    'uploaded_ip' => $ipAddress,
+                ]);
+
+                $lockedOrder->update([
                     'payment_status' => 'pending_verification',
                     'payment_reference' => $proof->customer_reference ?: $tx->reference_number,
                 ]);
-            }
 
-            OrderStatusHistory::create([
-                'order_id' => $order->id,
-                'from_status' => $order->status,
-                'to_status' => $order->status,
-                'note' => 'Customer uploaded payment proof; awaiting staff verification.',
-                'created_at' => now(),
-            ]);
+                OrderStatusHistory::create([
+                    'order_id' => $lockedOrder->id,
+                    'from_status' => $lockedOrder->status,
+                    'to_status' => $lockedOrder->status,
+                    'note' => 'Customer uploaded payment proof; awaiting staff verification.',
+                    'created_at' => now(),
+                ]);
 
-            return $proof;
-        });
+                return $proof;
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($relativePath);
+
+            throw $e;
+        }
     }
 
     /**
@@ -115,38 +142,52 @@ class PaymentProofService
             $lockedOrder = Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $now = now();
 
-            $pendingProofs = PaymentProof::withoutGlobalScopes()
+            $targetProof = PaymentProof::withoutGlobalScopes()
                 ->where('order_id', $lockedOrder->id)
-                ->where('status', 'pending');
+                ->where('status', 'pending')
+                ->latest('created_at')
+                ->first()
+                ?? PaymentProof::withoutGlobalScopes()
+                    ->where('order_id', $lockedOrder->id)
+                    ->latest('created_at')
+                    ->first();
 
-            if ($pendingProofs->exists()) {
-                $pendingProofs->update([
+            if ($targetProof && $targetProof->status !== 'approved') {
+                $targetProof->update([
                     'status' => 'approved',
                     'reviewed_by' => $staff->id,
                     'reviewed_at' => $now,
                     'review_note' => $reviewNote,
                 ]);
-            } else {
-                $latestProof = PaymentProof::withoutGlobalScopes()
-                    ->where('order_id', $lockedOrder->id)
-                    ->latest('created_at')
-                    ->first();
+            }
 
-                if ($latestProof && $latestProof->status !== 'approved') {
-                    $latestProof->update([
-                        'status' => 'approved',
-                        'reviewed_by' => $staff->id,
-                        'reviewed_at' => $now,
-                        'review_note' => $reviewNote,
+            // Settle exactly one transaction: the one linked to the approved proof, otherwise the latest open one.
+            $openStatuses = ['pending', 'pending_verification', 'rejected'];
+            $settledTransactionId = $targetProof?->payment_transaction_id
+                ?? PaymentTransaction::withoutGlobalScopes()
+                    ->where('order_id', $lockedOrder->id)
+                    ->whereIn('status', ['pending', 'pending_verification'])
+                    ->latest('created_at')
+                    ->value('id');
+
+            if ($settledTransactionId !== null) {
+                PaymentTransaction::withoutGlobalScopes()
+                    ->where('order_id', $lockedOrder->id)
+                    ->whereKey($settledTransactionId)
+                    ->whereIn('status', $openStatuses)
+                    ->update([
+                        'status' => 'paid',
+                        'verified_at' => $now,
+                        'verified_by' => $staff->id,
                     ]);
-                }
             }
 
             PaymentTransaction::withoutGlobalScopes()
                 ->where('order_id', $lockedOrder->id)
-                ->whereIn('status', ['pending', 'pending_verification', 'rejected'])
+                ->when($settledTransactionId !== null, fn ($query) => $query->whereKeyNot($settledTransactionId))
+                ->whereIn('status', ['pending', 'pending_verification'])
                 ->update([
-                    'status' => 'paid',
+                    'status' => 'superseded',
                     'verified_at' => $now,
                     'verified_by' => $staff->id,
                 ]);

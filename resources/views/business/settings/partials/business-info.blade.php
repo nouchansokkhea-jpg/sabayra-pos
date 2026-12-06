@@ -24,7 +24,7 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Business Category *</label>
-                <div x-data="{ originalType: '{{ $business->business_type }}', pickedType: '{{ old('business_type', $business->business_type) }}' }" class="space-y-2">
+                <div x-data='{ originalType: @json((string) $business->business_type), pickedType: @json((string) old("business_type", $business->business_type)) }' class="space-y-2">
                     <select name="business_type" x-model="pickedType" required class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3.5 py-2.5 focus:border-orange-500 focus:ring-orange-500">
                         @foreach ($businessTypes as $key => $type)
                             <option value="{{ $key }}" {{ old('business_type', $business->business_type) === $key ? 'selected' : '' }}>
@@ -102,7 +102,7 @@
                         </div>
                     </div>
                     <input type="file" name="logo_file" accept="image/*" class="w-full text-xs text-gray-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
-                    <input type="url" name="logo_url" value="{{ old('logo_url', $business->logo_url) }}" placeholder="Or paste image URL (https://...)"
+                    <input type="text" inputmode="url" name="logo_url" value="{{ old('logo_url', $business->logo_url) }}" placeholder="Or paste image URL / data:image/..."
                            class="w-full text-xs rounded-lg border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2">
                 </div>
 
@@ -121,7 +121,7 @@
                         </div>
                     </div>
                     <input type="file" name="cover_file" accept="image/*" class="w-full text-xs text-gray-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
-                    <input type="url" name="cover_url" value="{{ old('cover_url', $business->cover_url) }}" placeholder="Or paste cover URL (https://...)"
+                    <input type="text" inputmode="url" name="cover_url" value="{{ old('cover_url', $business->cover_url) }}" placeholder="Or paste cover URL / data:image/..."
                            class="w-full text-xs rounded-lg border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2">
                 </div>
             </div>

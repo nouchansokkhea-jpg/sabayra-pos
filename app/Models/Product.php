@@ -120,4 +120,35 @@ class Product extends Model
         }
         return $this->description_en;
     }
+
+    /**
+     * Project only public-facing catalog attributes for storefront JSON rendering (excluding cost_price, margins, stock counts).
+     *
+     * @return array<string, mixed>
+     */
+    public function toPublicStorefrontPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'name_en' => $this->name_en,
+            'name_km' => $this->name_km,
+            'primary_image_url' => $this->primary_image_url,
+            'base_price' => (float) $this->base_price,
+            'discount_price' => $this->discount_price !== null ? (float) $this->discount_price : null,
+            'variants' => $this->relationLoaded('variants')
+                ? $this->variants->map(static fn (ProductVariant $variant): array => [
+                    'id' => $variant->id,
+                    'name_en' => $variant->name_en,
+                    'price_adjustment' => (float) $variant->price_adjustment,
+                ])->values()->all()
+                : [],
+            'addons' => $this->relationLoaded('addons')
+                ? $this->addons->map(static fn (ProductAddon $addon): array => [
+                    'id' => $addon->id,
+                    'name_en' => $addon->name_en,
+                    'price' => (float) $addon->price,
+                ])->values()->all()
+                : [],
+        ];
+    }
 }

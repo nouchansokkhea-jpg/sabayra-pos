@@ -310,14 +310,14 @@ class PaymentAndTaxUpgradeTest extends TestCase
         $this->actingAs($this->otherOwner)
             ->withSession(['active_business_id' => $this->otherBusiness->id])
             ->get(route('business.orders.payment-proof.show', [$order, $proof]))
-            ->assertStatus(403);
+            ->assertNotFound();
 
         TenantContext::clear();
 
         $this->actingAs($this->otherOwner)
             ->withSession(['active_business_id' => $this->otherBusiness->id])
             ->post(route('business.orders.payment.approve', $order))
-            ->assertStatus(403);
+            ->assertNotFound();
 
         TenantContext::clear();
 

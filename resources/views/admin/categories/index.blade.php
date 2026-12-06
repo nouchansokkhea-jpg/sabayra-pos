@@ -17,8 +17,8 @@
             <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xs hover:shadow-md transition flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between">
-                        <span class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 font-bold flex items-center justify-center text-lg">
-                            🏷️
+                        <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-950/40 dark:text-brand-400 flex items-center justify-center">
+                            <x-icon name="tags" size="md" />
                         </span>
                         <x-badge color="green">Active Sector</x-badge>
                     </div>

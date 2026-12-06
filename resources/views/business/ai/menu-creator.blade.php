@@ -105,8 +105,9 @@
                 <div x-show="errorMessage" x-cloak class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-200" x-text="errorMessage"></div>
 
                 <button type="button" @click="generateMenuCopy()" :disabled="loading"
-                        class="w-full rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-700 transition cursor-pointer disabled:opacity-50">
-                    <span x-text="loading ? 'Generating Khmer & English Copy...' : '✨ Generate Menu Copy (1 Credit)'"></span>
+                        class="sb-btn-primary w-full justify-center">
+                    <x-icon name="sparkles" size="sm" />
+                    <span x-text="loading ? 'Generating Khmer & English Copy...' : 'Generate Menu Copy (1 Credit)'"></span>
                 </button>
             </div>
 
@@ -129,7 +130,7 @@
                     <template x-if="result">
                         <div class="space-y-4">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-900/60 space-y-2">
+                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-gray-700 dark:bg-gray-900/60 space-y-2 font-khmer">
                                     <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">ភាសាខ្មែរ (Khmer Output)</p>
                                     <p class="text-sm font-bold text-slate-900 dark:text-white" x-text="result.structured.name_km || '—'"></p>
                                     <p class="text-xs text-slate-700 dark:text-gray-200 leading-relaxed whitespace-pre-line" x-text="result.structured.description_km || ''"></p>
@@ -173,7 +174,7 @@
                                             @endforeach
                                         </select>
                                         <button type="submit"
-                                                class="rounded-xl bg-[#0F1E3A] px-4 py-2 text-xs font-bold text-white hover:bg-[#192F59] transition cursor-pointer">
+                                                class="rounded-xl bg-navy-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 transition cursor-pointer">
                                             Apply Selected Fields to Product
                                         </button>
                                     </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountSecurityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\PaymentWebhookController;
 use App\Http\Controllers\Public\TelegramWebhookController;
@@ -9,23 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-
-// Diagnostics endpoint
-Route::get('/debug-db', function () {
-    $results = [];
-    try {
-        $pdo = \Illuminate\Support\Facades\DB::connection()->getPdo();
-        $results['db_status'] = 'CONNECTED';
-        $results['driver'] = \Illuminate\Support\Facades\DB::getDriverName();
-        $results['database'] = \Illuminate\Support\Facades\DB::connection()->getDatabaseName();
-        $tables = \Illuminate\Support\Facades\DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema='public'");
-        $results['tables'] = array_map(fn($t) => $t->table_name ?? $t->TABLE_NAME, $tables);
-    } catch (\Throwable $e) {
-        $results['db_status'] = 'ERROR';
-        $results['error'] = $e->getMessage();
-    }
-    return response()->json($results);
-});
 
 // Public SaaS Homepage
 Route::get('/', function () {
@@ -96,8 +80,35 @@ Route::get('/dashboard', function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:auth-sensitive')
+        ->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->middleware('throttle:auth-sensitive')
+        ->name('profile.destroy');
+
+    // User-scoped Security & MFA Center (accessible to Super Admins without a business workspace)
+    Route::prefix('account/security')->name('account.security.')->group(function (): void {
+        Route::get('/', [AccountSecurityController::class, 'index'])->name('index');
+        Route::post('/2fa/setup', [AccountSecurityController::class, 'setupTwoFactor'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('2fa.setup');
+        Route::post('/2fa/confirm', [AccountSecurityController::class, 'confirmTwoFactor'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('2fa.confirm');
+        Route::post('/2fa/cancel', [AccountSecurityController::class, 'cancelTwoFactor'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('2fa.cancel');
+        Route::post('/2fa/recovery-codes', [AccountSecurityController::class, 'regenerateRecoveryCodes'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('2fa.recovery-codes');
+        Route::delete('/2fa', [AccountSecurityController::class, 'disableTwoFactor'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('2fa.disable');
+        Route::post('/sessions/revoke-others', [AccountSecurityController::class, 'revokeOtherSessions'])
+            ->middleware('throttle:auth-sensitive')
+            ->name('sessions.revoke-others');
+    });
 });
 
 // Backward compatibility redirect for /business/* -> /app/*

@@ -7,20 +7,25 @@
             <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">SABAYRA Platform Owner Portal</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('admin.subscriptions.index') }}" class="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-950/50 dark:border-purple-800/60 dark:text-purple-300 rounded-xl text-xs font-bold transition shadow-2xs">
-                ⚡ Subscriptions
+            <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-950/50 dark:border-purple-800/60 dark:text-purple-300 rounded-xl text-xs font-bold transition shadow-2xs">
+                <x-icon name="zap" size="xs" />
+                <span>Subscriptions</span>
             </a>
-            <a href="{{ route('admin.payments.index') }}" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800/60 dark:text-emerald-300 rounded-xl text-xs font-bold transition shadow-2xs">
-                💳 Payments
+            <a href="{{ route('admin.payments.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-800/60 dark:text-emerald-300 rounded-xl text-xs font-bold transition shadow-2xs">
+                <x-icon name="credit-card" size="xs" />
+                <span>Payments</span>
             </a>
-            <a href="{{ route('admin.analytics.index') }}" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950/50 dark:border-blue-800/60 dark:text-blue-300 rounded-xl text-xs font-bold transition shadow-2xs">
-                📈 Analytics
+            <a href="{{ route('admin.analytics.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950/50 dark:border-blue-800/60 dark:text-blue-300 rounded-xl text-xs font-bold transition shadow-2xs">
+                <x-icon name="chart-no-axes-combined" size="xs" />
+                <span>Analytics</span>
             </a>
-            <a href="{{ route('admin.support.index') }}" class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:border-amber-800/60 dark:text-amber-300 rounded-xl text-xs font-bold transition shadow-2xs">
-                🎧 Support
+            <a href="{{ route('admin.support.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:border-amber-800/60 dark:text-amber-300 rounded-xl text-xs font-bold transition shadow-2xs">
+                <x-icon name="help-circle" size="xs" />
+                <span>Support</span>
             </a>
-            <a href="{{ route('admin.settings.index') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 dark:bg-gray-700 dark:border-gray-600 dark:text-slate-100 rounded-xl text-xs font-bold transition shadow-2xs">
-                ⚙️ Settings
+            <a href="{{ route('admin.settings.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100 rounded-xl text-xs font-bold transition shadow-2xs">
+                <x-icon name="settings" size="xs" />
+                <span>Settings</span>
             </a>
         </div>
     </div>

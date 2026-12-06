@@ -21,11 +21,20 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
-            'password' => Hash::make($validated['password']),
-        ]);
+        $user = $request->user();
+        $newHash = Hash::make($validated['password']);
 
-        app(SecurityActivityService::class)->record($request->user(), 'password_changed', $request);
+        $user->forceFill([
+            'password' => $newHash,
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
+
+        if ($request->hasSession()) {
+            $request->session()->put('sabayra_pw_hash_' . $user->getAuthIdentifier(), $newHash);
+        }
+
+        app(\App\Services\Security\SessionManagementService::class)->revokeOtherSessions($user, $request);
+        app(SecurityActivityService::class)->record($user, 'password_changed', $request);
 
         return back()->with('status', 'password-updated');
     }

@@ -287,12 +287,9 @@ class ReportController extends Controller
     public function exportCsv(Request $request): StreamedResponse
     {
         $business = TenantContext::get();
-        $fileName = "sales_report_{$business->slug}_" . now()->format('Ymd_His') . ".csv";
-
-        $orders = Order::where('business_id', $business->id)
-            ->with(['customer', 'table'])
-            ->latest()
-            ->get();
+        $safeSlug = \Illuminate\Support\Str::slug((string) $business->slug) ?: 'business';
+        $fileName = "sales_report_{$safeSlug}_" . now()->format('Ymd_His') . ".csv";
+        $businessId = $business->id;
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -302,7 +299,7 @@ class ReportController extends Controller
             'Expires' => '0',
         ];
 
-        return response()->stream(function () use ($orders): void {
+        return response()->stream(function () use ($businessId): void {
             $handle = fopen('php://output', 'w');
             // UTF-8 BOM for Excel Khmer/English support
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
@@ -328,30 +325,55 @@ class ReportController extends Controller
                 'Total (KHR)',
             ]);
 
-            foreach ($orders as $order) {
-                fputcsv($handle, [
-                    $order->order_number,
-                    $order->created_at->format('Y-m-d H:i:s'),
-                    $order->order_type,
-                    $order->customer_name,
-                    $order->customer_phone,
-                    $order->status,
-                    $order->payment_status,
-                    $order->payment_method,
-                    $order->payment_reference,
-                    number_format((float) $order->subtotal, 2, '.', ''),
-                    number_format((float) $order->discount_amount, 2, '.', ''),
-                    number_format((float) ($order->service_charge_amount ?? 0), 2, '.', ''),
-                    $order->tax_name ?? 'VAT',
-                    number_format((float) ($order->tax_rate ?? 0), 2, '.', ''),
-                    ($order->tax_inclusive ?? false) ? 'Inclusive' : 'Exclusive',
-                    number_format((float) $order->tax_amount, 2, '.', ''),
-                    number_format((float) $order->total_amount, 2, '.', ''),
-                    number_format((float) $order->total_khr, 0, '.', ''),
-                ]);
-            }
+            // Explicit tenant filter: the streamed callback may run after request-scoped tenant context is reset.
+            Order::withoutGlobalScopes()->where('business_id', $businessId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->chunk(500, function ($orders) use ($handle): void {
+                    foreach ($orders as $order) {
+                        fputcsv($handle, array_map([self::class, 'sanitizeCsvCell'], [
+                            $order->order_number,
+                            $order->created_at->format('Y-m-d H:i:s'),
+                            $order->order_type,
+                            $order->customer_name,
+                            $order->customer_phone,
+                            $order->status,
+                            $order->payment_status,
+                            $order->payment_method,
+                            $order->payment_reference,
+                            number_format((float) $order->subtotal, 2, '.', ''),
+                            number_format((float) $order->discount_amount, 2, '.', ''),
+                            number_format((float) ($order->service_charge_amount ?? 0), 2, '.', ''),
+                            $order->tax_name ?? 'VAT',
+                            number_format((float) ($order->tax_rate ?? 0), 2, '.', ''),
+                            ($order->tax_inclusive ?? false) ? 'Inclusive' : 'Exclusive',
+                            number_format((float) $order->tax_amount, 2, '.', ''),
+                            number_format((float) $order->total_amount, 2, '.', ''),
+                            number_format((float) $order->total_khr, 0, '.', ''),
+                        ]));
+                    }
+                });
 
             fclose($handle);
         }, 200, $headers);
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection (CSV injection) for user-controlled text cells.
+     * Numeric values (including negative numbers) are left untouched.
+     */
+    public static function sanitizeCsvCell(mixed $value): string
+    {
+        $string = (string) ($value ?? '');
+
+        if ($string === '' || is_numeric($string)) {
+            return $string;
+        }
+
+        if (in_array($string[0], ['=', '+', '-', '@', "\t", "\r", '|', '%'], true)) {
+            return "'" . $string;
+        }
+
+        return $string;
     }
 }

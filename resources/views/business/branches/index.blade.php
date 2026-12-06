@@ -1,83 +1,102 @@
 <x-business-layout title="Branches" heading="Business Branches">
 <div class="space-y-6">
-    <div class="flex items-center justify-between">
-        <p class="text-xs text-gray-500 dark:text-gray-400">Manage multiple locations, stores, or physical restaurant outlets</p>
-    </div>
+    <x-page-header
+        title="Branch Outlets"
+        description="Manage multiple locations, stores, or physical restaurant outlets under this workspace."
+    />
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Branches List -->
         <div class="lg:col-span-2 space-y-4">
             @forelse ($branches as $branch)
-                <div class="p-5 bg-white border border-gray-100 rounded-2xl shadow-xs dark:bg-gray-800 dark:border-gray-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="font-bold text-gray-900 dark:text-white">{{ $branch->name }}</h3>
-                            @if ($branch->is_main)
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400">
-                                    Primary Branch
-                                </span>
-                            @endif
-                            <x-badge :color="$branch->is_active ? 'green' : 'gray'">
-                                {{ $branch->is_active ? 'Active' : 'Inactive' }}
-                            </x-badge>
+                <div class="sb-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                            <x-icon name="store" size="md" />
                         </div>
-                        <p class="text-xs text-gray-500 mt-1">{{ $branch->address ?? 'No address provided' }}</p>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Phone: {{ $branch->phone ?? 'N/A' }}</p>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-bold text-slate-900 dark:text-white">{{ $branch->name }}</h3>
+                                @if ($branch->is_main)
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30">
+                                        Primary Branch
+                                    </span>
+                                @endif
+                                <x-badge :color="$branch->is_active ? 'green' : 'gray'">
+                                    {{ $branch->is_active ? 'Active' : 'Inactive' }}
+                                </x-badge>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                                <x-icon name="map-pin" size="xs" class="shrink-0" />
+                                <span>{{ $branch->address ?? 'No address provided' }}</span>
+                            </p>
+                            <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 font-mono">
+                                <x-icon name="phone" size="xs" class="shrink-0" />
+                                <span>{{ $branch->phone ?? 'N/A' }}</span>
+                            </p>
+                        </div>
                     </div>
 
-                    <div class="flex items-center space-x-2">
+                    <div class="flex items-center gap-2 shrink-0">
                         @if (!$branch->is_main)
-                            <form method="POST" action="{{ route('business.branches.destroy', $branch) }}" onsubmit="return confirm('Delete this branch?');">
+                            <form method="POST" action="{{ route('business.branches.destroy', $branch) }}"
+                                  onsubmit="return confirm(@js('Remove branch ' . $branch->name . '?'))">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-700">Delete</button>
+                                <button type="submit" class="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 px-3 py-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
+                                    <x-icon name="trash-2" size="xs" />
+                                    <span>Delete</span>
+                                </button>
                             </form>
                         @endif
                     </div>
                 </div>
             @empty
-                <div class="p-8 text-center text-xs text-gray-400 bg-white rounded-2xl border border-gray-100 dark:bg-gray-800 dark:border-gray-700/60">
-                    No branches created yet.
-                </div>
+                <x-empty-state
+                    icon="store"
+                    title="No branches created yet"
+                    description="Add your primary outlet or additional store locations on the right."
+                />
             @endforelse
         </div>
 
         <!-- Add Branch Form -->
-        <div class="p-6 bg-white border border-gray-100 rounded-2xl shadow-xs dark:bg-gray-800 dark:border-gray-700/60 h-fit">
-            <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-4">+ Add New Branch</h3>
-            <form method="POST" action="{{ route('business.branches.store') }}" class="space-y-4 text-xs">
+        <x-card title="Add New Branch" subtitle="Register an outlet or pickup location" class="h-fit">
+            <form method="POST" action="{{ route('business.branches.store') }}" class="space-y-4">
                 @csrf
 
                 <div>
-                    <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Branch Name *</label>
-                    <input type="text" name="name" required placeholder="e.g. BKK1 Outlet, Siem Reap Branch..."
-                           class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2">
+                    <label for="br_name" class="sb-label">Branch Name <span class="text-rose-500">*</span></label>
+                    <input id="br_name" type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. BKK1 Outlet, Siem Reap Branch..."
+                           class="sb-input">
+                    <x-input-error :messages="$errors->get('name')" />
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Phone</label>
-                    <input type="text" name="phone" placeholder="+855 ..."
-                           class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2">
+                    <label for="br_phone" class="sb-label">Phone</label>
+                    <input id="br_phone" type="tel" name="phone" value="{{ old('phone') }}" placeholder="+855 ..."
+                           class="sb-input font-mono">
+                    <x-input-error :messages="$errors->get('phone')" />
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Address</label>
-                    <textarea name="address" rows="2" placeholder="Street, Khan, City..."
-                              class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-3 py-2"></textarea>
+                    <label for="br_addr" class="sb-label">Address</label>
+                    <textarea id="br_addr" name="address" rows="2" placeholder="Street, Khan, City..."
+                              class="sb-textarea">{{ old('address') }}</textarea>
+                    <x-input-error :messages="$errors->get('address')" />
                 </div>
 
-                <div>
-                    <label class="flex items-center space-x-2">
-                        <input type="checkbox" name="is_main" value="1" class="rounded text-orange-600 focus:ring-orange-500">
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">Set as Primary Branch</span>
-                    </label>
-                </div>
+                <label class="flex items-center gap-2.5 text-sm cursor-pointer">
+                    <input type="checkbox" name="is_main" value="1" class="rounded border-slate-300 text-brand-500 focus:ring-brand-500">
+                    <span class="font-medium text-slate-800 dark:text-slate-200">Set as Primary Branch</span>
+                </label>
 
-                <button type="submit" class="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-xs transition">
-                    Create Branch
+                <button type="submit" class="sb-btn-primary w-full">
+                    <x-icon name="plus" size="sm" />
+                    <span>Create Branch</span>
                 </button>
             </form>
-        </div>
+        </x-card>
     </div>
 </div>
 </x-business-layout>

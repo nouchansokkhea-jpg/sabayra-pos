@@ -73,14 +73,23 @@
                                 <h4 class="font-bold text-slate-900 dark:text-white text-sm">
                                     {{ $ticket->subject }}
                                 </h4>
-                                <p class="text-slate-600 dark:text-slate-300 font-medium mt-1">
-                                    👤 {{ $ticket->sender_name ?? 'Merchant' }}
+                                <p class="text-slate-600 dark:text-slate-300 font-medium mt-1 flex flex-wrap items-center gap-1.5">
+                                    <x-icon name="user-round" size="xs" class="text-slate-400" />
+                                    <span>{{ $ticket->sender_name ?? 'Merchant' }}</span>
                                     @if($ticket->business)
-                                        • <span class="font-bold text-orange-600">{{ $ticket->business->name }}</span>
+                                        <span>&bull;</span>
+                                        <span class="font-bold text-brand-600 dark:text-brand-400">{{ $ticket->business->name }}</span>
                                     @endif
                                 </p>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                                    📧 {{ $ticket->sender_email ?? '-' }} | 📞 {{ $ticket->sender_phone ?? '-' }}
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
+                                    <span class="inline-flex items-center gap-1">
+                                        <x-icon name="mail" size="xs" />
+                                        <span>{{ $ticket->sender_email ?? '-' }}</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <x-icon name="phone" size="xs" />
+                                        <span>{{ $ticket->sender_phone ?? '-' }}</span>
+                                    </span>
                                 </span>
                             </td>
 
@@ -137,7 +146,9 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-slate-400">No support tickets found.</td>
+                            <td colspan="6" class="px-6 py-10">
+                                <x-empty-state icon="help-circle" title="No support tickets found" description="Incoming merchant tickets and support requests will appear here." />
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Business;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\Storage\SupabaseStorageService;
+use App\Services\Tenant\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +40,8 @@ class CategoryController extends Controller
             'name_en' => ['required', 'string', 'max:255'],
             'name_km' => ['nullable', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255'],
-            'image_url' => ['nullable', 'url', 'max:1000'],
+            'image_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
             'sort_order' => ['integer', 'min:0'],
             'is_active' => ['boolean'],
         ]);
@@ -46,6 +49,18 @@ class CategoryController extends Controller
         if (empty($validated['slug'])) {
             $validated['slug'] = Str::slug($validated['name_en']);
         }
+
+        if ($request->hasFile('image') || $request->exists('image_url')) {
+            $validated['image_url'] = (new SupabaseStorageService())->resolveSubmittedImageUrl(
+                $request->file('image'),
+                $validated['image_url'] ?? null,
+                'categories',
+                5242880,
+                'image',
+                'image_url'
+            );
+        }
+        unset($validated['image']);
 
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['sort_order'] = $validated['sort_order'] ?? 0;
@@ -61,6 +76,7 @@ class CategoryController extends Controller
      */
     public function edit(Category $category): View
     {
+        abort_if($category->business_id !== TenantContext::id(), 403);
         return view('business.categories.edit', compact('category'));
     }
 
@@ -69,13 +85,27 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category): RedirectResponse
     {
+        abort_if($category->business_id !== TenantContext::id(), 403);
         $validated = $request->validate([
             'name_en' => ['required', 'string', 'max:255'],
             'name_km' => ['nullable', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255'],
-            'image_url' => ['nullable', 'url', 'max:1000'],
+            'image_url' => ['nullable', 'string', SupabaseStorageService::imageReferenceRule()],
+            'image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
             'sort_order' => ['integer', 'min:0'],
         ]);
+
+        if ($request->hasFile('image') || $request->exists('image_url')) {
+            $validated['image_url'] = (new SupabaseStorageService())->resolveSubmittedImageUrl(
+                $request->file('image'),
+                $validated['image_url'] ?? null,
+                'categories',
+                5242880,
+                'image',
+                'image_url'
+            );
+        }
+        unset($validated['image']);
 
         $validated['is_active'] = $request->boolean('is_active');
 
@@ -90,6 +120,7 @@ class CategoryController extends Controller
      */
     public function toggleStatus(Category $category): RedirectResponse
     {
+        abort_if($category->business_id !== TenantContext::id(), 403);
         $category->update(['is_active' => !$category->is_active]);
 
         $statusStr = $category->is_active ? 'activated' : 'deactivated';
@@ -101,6 +132,7 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category): RedirectResponse
     {
+        abort_if($category->business_id !== TenantContext::id(), 403);
         $name = $category->name_en;
         $category->delete();
 

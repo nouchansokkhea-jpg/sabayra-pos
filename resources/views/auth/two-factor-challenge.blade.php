@@ -43,7 +43,7 @@
                        placeholder="000000"
                        x-bind:disabled="useRecovery"
                        autofocus
-                       class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-center font-mono text-lg tracking-[0.35em] placeholder-slate-400 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition outline-none" />
+                       class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 caret-orange-600 text-center font-mono text-lg font-bold tracking-[0.35em] placeholder-slate-400 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition outline-none" />
             </div>
 
             <div x-show="useRecovery" x-cloak>
@@ -57,7 +57,7 @@
                        autocomplete="off"
                        placeholder="XXXXX-XXXXX"
                        x-bind:disabled="!useRecovery"
-                       class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-center font-mono text-sm uppercase tracking-widest placeholder-slate-400 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition outline-none" />
+                       class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 caret-orange-600 text-center font-mono text-sm font-bold uppercase tracking-widest placeholder-slate-400 focus:bg-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition outline-none" />
             </div>
 
             <button type="submit"

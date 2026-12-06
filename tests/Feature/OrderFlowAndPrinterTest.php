@@ -229,7 +229,7 @@ class OrderFlowAndPrinterTest extends TestCase
                 'name' => 'Hacked Printer',
             ]);
 
-        $response->assertStatus(403);
+        $response->assertNotFound();
         $this->assertEquals('Secret Printer', $otherPrinter->fresh()->name);
     }
 

@@ -24,7 +24,11 @@ class KHQRService
             ?: BusinessSetting::getValue($business->id, 'payment.bakong_account_id');
         $storedMerchantName = $paymentConfig->bakong_merchant_name
             ?: BusinessSetting::getValue($business->id, 'payment.bakong_merchant_name');
-        $bakongId = $business->bakong_account_id ?? ($storedBakongId ?: 'menuhub_cambodia@nbc');
+        $bakongId = trim((string) ($business->bakong_account_id ?? ($storedBakongId ?: '')));
+        if ($bakongId === '') {
+            // Never fall back to a shared/platform account: funds must only route to the merchant's own verified account.
+            throw new \InvalidArgumentException('Merchant Bakong Account ID is not configured.');
+        }
         $merchantName = $storedMerchantName ?: $business->name;
         $merchantAccountSub = self::tlv('00', $bakongId) . self::tlv('01', substr($business->slug, 0, 25));
 

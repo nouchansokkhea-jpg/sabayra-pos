@@ -30,32 +30,42 @@ class DemoBusinessSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Create Super Admin User
+        if (app()->isProduction() && ! filter_var(env('ALLOW_DEMO_SEED_IN_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
+        $demoPassword = (string) env('DEMO_SEED_PASSWORD', Str::random(24));
+
+        // 1. Create Demo Super Admin User (local/testing only)
         $superAdmin = User::firstOrCreate(
             ['email' => 'admin@menuhub.asia'],
             [
                 'name' => 'MenuHub Super Admin',
-                'password' => Hash::make('Password@123'),
+                'password' => Hash::make($demoPassword),
                 'phone' => '+855 12 888 999',
-                'is_super_admin' => true,
-                'status' => 'active',
-                'email_verified_at' => now(),
             ]
         );
+        $superAdmin->forceFill([
+            'is_super_admin' => true,
+            'status' => 'active',
+            'email_verified_at' => $superAdmin->email_verified_at ?? now(),
+        ])->save();
         $superAdmin->assignRole('super_admin');
 
-        // 2. Create Business Owner User
+        // 2. Create Demo Business Owner User (local/testing only)
         $owner = User::firstOrCreate(
             ['email' => 'owner@romdoul.com'],
             [
                 'name' => 'Sokha Chan',
-                'password' => Hash::make('Password@123'),
+                'password' => Hash::make($demoPassword),
                 'phone' => '+855 98 765 432',
-                'is_super_admin' => false,
-                'status' => 'active',
-                'email_verified_at' => now(),
             ]
         );
+        $owner->forceFill([
+            'is_super_admin' => false,
+            'status' => 'active',
+            'email_verified_at' => $owner->email_verified_at ?? now(),
+        ])->save();
         $owner->assignRole('owner');
 
         // 3. Create Demo Business

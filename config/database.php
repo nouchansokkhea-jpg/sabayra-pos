@@ -98,7 +98,7 @@ return [
         'supabase' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', 'db.zdqqrqtujqwvlmbasuqo.supabase.co'),
+            'host' => env('DB_HOST', '127.0.0.1'),
             'port' => (int) env('DB_PORT', 5432),
             'database' => env('DB_DATABASE', 'postgres'),
             'username' => env('DB_USERNAME', 'postgres'),

@@ -38,6 +38,7 @@ class HappyHourController extends Controller
             'end_time' => 'required',
             'days_of_week' => 'required|array|min:1',
             'applicable_categories' => 'nullable|array',
+            'applicable_categories.*' => ['uuid', \Illuminate\Validation\Rule::exists('categories', 'id')->where('business_id', $business->id)],
         ]);
 
         $validated['business_id'] = $business->id;

@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
 
     <style>
         * {
@@ -16,7 +16,7 @@
             padding: 0;
         }
         body {
-            font-family: 'Inter', 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Inter', 'Noto Sans Khmer', -apple-system, BlinkMacSystemFont, sans-serif;
             background: #f1f5f9;
             color: #0f172a;
             min-height: 100vh;
@@ -107,7 +107,7 @@
         .logo-wrap img {
             width: 100%;
             height: 100%;
-            object-cover: cover;
+            object-fit: cover;
         }
         .logo-wrap span {
             font-size: 24px;
@@ -198,10 +198,11 @@
     <!-- Controls Bar (Hidden when printing or saving as PDF) -->
     <div class="no-print-bar">
         <a href="{{ route('business.tables.index') }}" class="btn btn-secondary">
-            ← Back to Tables
+            Back to Tables
         </a>
         <button type="button" onclick="window.print()" class="btn btn-primary">
-            🖨️ Print / Save as PDF
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+            Print / Save as PDF
         </button>
     </div>
 
@@ -238,7 +239,7 @@
         </div>
 
         <div class="instructions">
-            <div>📱 Scan with phone camera to view menu &amp; order</div>
+            <div>Scan with phone camera to view menu &amp; order</div>
             <div class="instructions-km">ស្កេនជាមួយទូរស័ព្ទដើម្បីមើលម៉ឺនុយ និងកុម្ម៉ង់</div>
         </div>
 

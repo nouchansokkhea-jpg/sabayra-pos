@@ -10,9 +10,11 @@
     ]
 }">
 
-    <div class="p-5 bg-gradient-to-r from-orange-950/40 via-gray-900 to-amber-950/30 border border-orange-500/30 rounded-2xl shadow-xs text-white">
+    <div class="p-5 bg-gradient-to-r from-navy-950 via-slate-900 to-amber-950/60 border border-brand-500/30 rounded-2xl shadow-xs text-white">
         <div class="flex items-center space-x-3">
-            <span class="text-3xl">✨</span>
+            <div class="w-11 h-11 rounded-xl bg-brand-500/20 border border-brand-400/30 text-brand-300 flex items-center justify-center shrink-0">
+                <x-icon name="sparkles" size="lg" />
+            </div>
             <div>
                 <h3 class="text-base font-black text-white">Interactive AI Menu Builder</h3>
                 <p class="text-xs text-slate-300 mt-1">Accelerate catalog creation by generating industry-standard dishes, categories, and bilingual descriptions in seconds.</p>
@@ -57,7 +59,7 @@
                         </div>
                         <div class="sm:col-span-3">
                             <label class="text-[10px] font-bold text-slate-400 uppercase">Khmer (KM)</label>
-                            <input type="text" :name="'items[' + index + '][name_km]'" x-model="item.name_km" class="mt-1 w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-xs text-gray-900 dark:text-white" />
+                            <input type="text" :name="'items[' + index + '][name_km]'" x-model="item.name_km" class="mt-1 w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-xs text-gray-900 dark:text-white font-khmer" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="text-[10px] font-bold text-slate-400 uppercase">Price ($)</label>

@@ -19,6 +19,19 @@ class RecipeDeductionService
         $transitions = DB::transaction(function () use ($order): array {
             $recorded = [];
 
+            // Idempotency: serialize per order and never deduct the same order's ingredients twice.
+            Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->first();
+
+            $alreadyDeducted = InventoryMovement::withoutGlobalScopes()
+                ->where('business_id', $order->business_id)
+                ->where('type', 'recipe_deduction')
+                ->where('reference_id', $order->order_number)
+                ->exists();
+
+            if ($alreadyDeducted) {
+                return $recorded;
+            }
+
             foreach ($order->items as $orderItem) {
                 // Find matching recipe (variant-specific or base product)
                 $recipe = null;
@@ -44,8 +57,17 @@ class RecipeDeductionService
                 $multiplier = (float) $orderItem->quantity;
 
                 foreach ($recipe->items as $recipeItem) {
-                    $inventoryItem = $recipeItem->inventoryItem;
-                    if (!$inventoryItem) {
+                    if (! $recipeItem->inventoryItem) {
+                        continue;
+                    }
+
+                    $inventoryItem = InventoryItem::withoutGlobalScopes()
+                        ->where('business_id', $order->business_id)
+                        ->whereKey($recipeItem->inventoryItem->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $inventoryItem) {
                         continue;
                     }
 

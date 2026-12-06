@@ -1,84 +1,165 @@
-<x-business-layout title="Categories" heading="Product Categories">
+<x-business-layout title="Categories" heading="Catalog Categories">
 <div class="space-y-6">
-    <div class="flex items-center justify-between">
-        <p class="text-xs text-gray-600 dark:text-gray-300 font-medium">Organize your menu or retail catalog into logical sections</p>
-        <a href="{{ route('business.categories.create') }}" class="inline-flex items-center px-4 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs transition">
-            + Add Category
-        </a>
-    </div>
 
-    <div class="overflow-hidden bg-white border border-gray-100 rounded-2xl shadow-xs dark:bg-gray-800 dark:border-gray-700/60">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-100 dark:divide-gray-700">
-                <thead class="bg-gray-50 dark:bg-gray-750">
-                    <tr class="text-left text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                        <th class="px-6 py-3.5">Category Name (English & Khmer)</th>
-                        <th class="px-6 py-3.5">Slug</th>
-                        <th class="px-6 py-3.5 text-center">Items Count</th>
-                        <th class="px-6 py-3.5 text-center">Sort Order</th>
-                        <th class="px-6 py-3.5">Status</th>
-                        <th class="px-6 py-3.5 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60 text-xs">
-                    @forelse ($categories as $cat)
-                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-750/50 transition">
-                            <td class="px-6 py-4">
-                                <div class="flex items-center space-x-3">
-                                    @if ($cat->image_url)
-                                        <img src="{{ $cat->image_url }}" alt="" class="w-9 h-9 rounded-xl object-cover shrink-0">
-                                    @else
-                                        <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400 flex items-center justify-center font-bold text-sm shrink-0">
-                                            {{ strtoupper(substr($cat->name_en, 0, 1)) }}
-                                        </div>
-                                    @endif
-                                    <div>
-                                        <p class="font-bold text-gray-900 dark:text-white">{{ $cat->name_en }}</p>
-                                        <p class="text-xs text-slate-700 dark:text-slate-200 font-khmer font-semibold">{{ $cat->name_km ?? '—' }}</p>
-                                    </div>
+    <x-page-header
+        title="Catalog Categories"
+        description="Organize your digital menu, POS buttons, and retail aisles into structured groups.">
+        <x-slot:breadcrumbs>
+            <x-breadcrumbs :items="[
+                ['label' => 'Dashboard', 'url' => route('business.dashboard')],
+                ['label' => 'Categories'],
+            ]" />
+        </x-slot:breadcrumbs>
+        <x-slot:actions>
+            <a href="{{ route('business.categories.create') }}"
+               class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] bg-brand-500 hover:bg-brand-600 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition">
+                <x-icon name="plus" size="sm" />
+                <span>Add Category</span>
+            </a>
+        </x-slot:actions>
+    </x-page-header>
+
+    @if ($categories->isEmpty())
+        <x-empty-state
+            icon="tags"
+            title="No categories created yet"
+            description="Create your first category to group products on your public storefront and Touch POS.">
+            <x-slot:actions>
+                <a href="{{ route('business.categories.create') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition">
+                    <x-icon name="plus" size="sm" />
+                    <span>Create First Category</span>
+                </a>
+            </x-slot:actions>
+        </x-empty-state>
+    @else
+        <!-- Mobile Card List (< 768px) -->
+        <div class="md:hidden space-y-3">
+            @foreach ($categories as $cat)
+                <div class="p-4 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-card space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            @if ($cat->image_url)
+                                <img src="{{ $cat->image_url }}" alt="{{ $cat->name_en }}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700">
+                            @else
+                                <div class="w-11 h-11 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 font-bold flex items-center justify-center shrink-0">
+                                    {{ strtoupper(substr($cat->name_en, 0, 1)) }}
                                 </div>
-                            </td>
-                            <td class="px-6 py-4 font-mono text-xs text-slate-600 dark:text-slate-300 font-medium">
-                                {{ $cat->slug }}
-                            </td>
-                            <td class="px-6 py-4 text-center font-bold text-slate-800 dark:text-slate-100">
-                                {{ $cat->products_count }}
-                            </td>
-                            <td class="px-6 py-4 text-center text-slate-700 dark:text-slate-200 font-bold">
-                                {{ $cat->sort_order }}
-                            </td>
-                            <td class="px-6 py-4">
-                                <x-badge :color="$cat->is_active ? 'green' : 'gray'">
-                                    {{ $cat->is_active ? 'Active' : 'Hidden' }}
-                                </x-badge>
-                            </td>
-                            <td class="px-6 py-4 text-right space-x-2">
-                                <a href="{{ route('business.categories.edit', $cat) }}" class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Edit</a>
+                            @endif
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">{{ $cat->name_en }}</h3>
+                                @if ($cat->name_km)
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 font-khmer truncate">{{ $cat->name_km }}</p>
+                                @endif
+                                <p class="text-[11px] font-mono text-slate-400 mt-0.5 truncate">{{ $cat->slug }}</p>
+                            </div>
+                        </div>
+                        <x-badge :color="$cat->is_active ? 'green' : 'gray'">
+                            {{ $cat->is_active ? 'Active' : 'Hidden' }}
+                        </x-badge>
+                    </div>
 
-                                <form method="POST" action="{{ route('business.categories.toggle-status', $cat) }}" class="inline">
-                                    @csrf
-                                    <button type="submit" class="font-semibold {{ $cat->is_active ? 'text-amber-600 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-700' }}">
-                                        {{ $cat->is_active ? 'Hide' : 'Show' }}
-                                    </button>
-                                </form>
-
-                                <form method="POST" action="{{ route('business.categories.destroy', $cat) }}" class="inline" onsubmit="return confirm('Are you sure you want to delete this category?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="font-semibold text-red-600 hover:text-red-700">
-                                        Delete
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-8 text-center text-gray-600 dark:text-gray-300 font-medium">No categories created yet. Click "+ Add Category" to get started.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs">
+                        <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+                            <span><strong class="text-slate-800 dark:text-slate-200">{{ $cat->products_count }}</strong> items</span>
+                            <span>Order: <strong class="text-slate-800 dark:text-slate-200">{{ $cat->sort_order }}</strong></span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <a href="{{ route('business.categories.edit', $cat) }}" class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Edit</a>
+                            <form method="POST" action="{{ route('business.categories.toggle-status', $cat) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="font-semibold {{ $cat->is_active ? 'text-amber-600 hover:text-amber-700 dark:text-amber-400' : 'text-emerald-600 hover:text-emerald-700 dark:text-emerald-400' }}">
+                                    {{ $cat->is_active ? 'Hide' : 'Show' }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('business.categories.destroy', $cat) }}" class="inline"
+                                  onsubmit="return confirm(@js('Are you sure you want to delete this category? Associated items may become uncategorized.'))">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         </div>
-    </div>
+
+        <!-- Desktop Data Table -->
+        <div class="hidden md:block sb-table-wrap">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-700/70">
+                    <thead class="bg-slate-50 dark:bg-slate-900/60">
+                        <tr>
+                            <th class="sb-th text-left">Category</th>
+                            <th class="sb-th text-left">Slug</th>
+                            <th class="sb-th text-center">Products</th>
+                            <th class="sb-th text-center">Sort Order</th>
+                            <th class="sb-th text-left">Status</th>
+                            <th class="sb-th text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
+                        @foreach ($categories as $cat)
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/30 transition">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        @if ($cat->image_url)
+                                            <img src="{{ $cat->image_url }}" alt="{{ $cat->name_en }}" class="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700">
+                                        @else
+                                            <div class="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 font-bold flex items-center justify-center shrink-0">
+                                                {{ strtoupper(substr($cat->name_en, 0, 1)) }}
+                                            </div>
+                                        @endif
+                                        <div>
+                                            <p class="font-semibold text-slate-900 dark:text-white">{{ $cat->name_en }}</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 font-khmer">{{ $cat->name_km ?? '—' }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">{{ $cat->slug }}</td>
+                                <td class="px-6 py-4 text-center font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ $cat->products_count }}</td>
+                                <td class="px-6 py-4 text-center font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">{{ $cat->sort_order }}</td>
+                                <td class="px-6 py-4">
+                                    <x-badge :color="$cat->is_active ? 'green' : 'gray'">
+                                        {{ $cat->is_active ? 'Active' : 'Hidden' }}
+                                    </x-badge>
+                                </td>
+                                <td class="px-6 py-4 text-right space-x-3 text-xs whitespace-nowrap">
+                                    <a href="{{ route('business.categories.edit', $cat) }}" class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">Edit</a>
+
+                                    <form method="POST" action="{{ route('business.categories.toggle-status', $cat) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" class="font-semibold {{ $cat->is_active ? 'text-amber-600 hover:text-amber-700 dark:text-amber-400' : 'text-emerald-600 hover:text-emerald-700 dark:text-emerald-400' }}">
+                                            {{ $cat->is_active ? 'Hide' : 'Show' }}
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ route('business.categories.destroy', $cat) }}" class="inline"
+                                          onsubmit="return confirm(@js('Are you sure you want to delete this category? Associated items may become uncategorized.'))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (method_exists($categories, 'hasPages') && $categories->hasPages())
+            <div class="pt-2">
+                {{ $categories->links() }}
+            </div>
+        @endif
+    @endif
+
 </div>
 </x-business-layout>

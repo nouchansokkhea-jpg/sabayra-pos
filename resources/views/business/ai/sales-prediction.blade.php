@@ -38,8 +38,9 @@
                     Refresh Stats (Free)
                 </button>
                 <button type="button" @click="runPrediction(true)" :disabled="loading || status === 'insufficient_data'"
-                        class="rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-700 transition cursor-pointer disabled:opacity-50">
-                    <span x-text="loading ? 'Analyzing...' : '✨ Explain Drivers (2 Credits)'"></span>
+                        class="sb-btn-primary">
+                    <x-icon name="sparkles" size="xs" />
+                    <span x-text="loading ? 'Analyzing...' : 'Explain Drivers (2 Credits)'"></span>
                 </button>
             </div>
         </div>
@@ -87,9 +88,12 @@
         @endif
 
         @if($forecast->ai_explanation)
-            <div class="rounded-2xl bg-[#0F1E3A] text-white p-5 sm:p-6 shadow-xs border border-[#1E3560] space-y-2">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">✨ AI Demand &amp; Staffing Insights (Grounded in Verified Revenue Series)</p>
-                <div class="text-sm text-slate-100 whitespace-pre-line leading-relaxed">{{ $forecast->ai_explanation }}</div>
+            <div class="rounded-2xl bg-navy-950 text-white p-5 sm:p-6 shadow-xs border border-slate-800 space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300 inline-flex items-center gap-1.5">
+                    <x-icon name="sparkles" size="xs" />
+                    <span>AI Demand &amp; Staffing Insights (Grounded in Verified Revenue Series)</span>
+                </p>
+                <div class="text-sm text-slate-100 whitespace-pre-line leading-relaxed font-khmer">{{ $forecast->ai_explanation }}</div>
             </div>
         @endif
 
@@ -180,6 +184,9 @@
             const canvas = document.getElementById('sabayraSalesHistoryChart');
             const labels = {{ \Illuminate\Support\Js::from($chartLabels) }};
             const values = {{ \Illuminate\Support\Js::from($chartValues) }};
+            const isDark = document.documentElement.classList.contains('dark');
+            const tickColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
             if (canvas && labels.length > 0 && typeof window.Chart !== 'undefined') {
                 new window.Chart(canvas, {
                     type: 'line',
@@ -202,14 +209,18 @@
                         scales: {
                             y: {
                                 beginAtZero: true,
+                                grid: { color: gridColor },
                                 ticks: {
+                                    color: tickColor,
                                     maxTicksLimit: 6,
                                     callback: (val) => '$' + val,
                                     font: { size: window.innerWidth < 640 ? 10 : 11 },
                                 },
                             },
                             x: {
+                                grid: { display: false },
                                 ticks: {
+                                    color: tickColor,
                                     autoSkip: true,
                                     maxTicksLimit: window.innerWidth < 640 ? 5 : 10,
                                     maxRotation: 0,

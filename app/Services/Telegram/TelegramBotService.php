@@ -251,6 +251,72 @@ class TelegramBotService
     }
 
     /**
+     * Send an image photo with a formatted caption directly to a Telegram chat via multipart upload.
+     *
+     * @param  array<string, mixed>|null  $replyMarkup
+     * @return array{ok: bool, message_id: int|null, error: string|null}
+     */
+    public function sendPhoto(
+        string $botToken,
+        string $chatId,
+        string $photoBytes,
+        string $filename,
+        string $caption,
+        string $parseMode = 'HTML',
+        ?array $replyMarkup = null,
+    ): array {
+        $url = $this->endpoint($botToken, 'sendPhoto');
+        $safeFilename = basename($filename) ?: 'payment-proof.png';
+        $payload = [
+            'chat_id' => $chatId,
+            'caption' => Str::limit($caption, 1000, '...'),
+            'parse_mode' => $parseMode,
+        ];
+
+        if ($replyMarkup !== null && $replyMarkup !== []) {
+            $encodedMarkup = json_encode($replyMarkup);
+            if (is_string($encodedMarkup)) {
+                $payload['reply_markup'] = $encodedMarkup;
+            }
+        }
+
+        try {
+            $response = $this->httpClient()
+                ->attach('photo', $photoBytes, $safeFilename)
+                ->post($url, $payload);
+
+            $json = $response->json();
+
+            if ($response->successful() && is_array($json) && ($json['ok'] ?? false) === true) {
+                return [
+                    'ok' => true,
+                    'message_id' => isset($json['result']['message_id']) ? (int) $json['result']['message_id'] : null,
+                    'error' => null,
+                ];
+            }
+
+            $apiDescription = is_array($json)
+                ? ($json['description'] ?? 'Telegram rejected the photo message.')
+                : 'Telegram API returned HTTP ' . $response->status() . '.';
+
+            return [
+                'ok' => false,
+                'message_id' => null,
+                'error' => $this->sanitizeError((string) $apiDescription, $botToken),
+            ];
+        } catch (\Throwable $e) {
+            $sanitized = $this->sanitizeError($e->getMessage(), $botToken);
+            Log::warning('Telegram sendPhoto failed', ['error' => $sanitized]);
+
+            return [
+                'ok' => false,
+                'message_id' => null,
+                'error' => 'Could not reach Telegram API: ' . $sanitized,
+            ];
+        }
+    }
+
+    /**
      * Deliver a notification through a verified business Telegram connection and record delivery status.
      *
      * @return array{ok: bool, error: string|null}
@@ -308,6 +374,74 @@ class TelegramBotService
     }
 
     /**
+     * Deliver a photo notification (such as a customer payment proof) through a verified Telegram connection,
+     * falling back to a text alert if the photo cannot be transmitted.
+     *
+     * @param  array<string, mixed>|null  $replyMarkup
+     * @return array{ok: bool, error: string|null}
+     */
+    public function deliverPhotoForConnection(
+        TelegramConnection $connection,
+        string $eventType,
+        string $photoBytes,
+        string $filename,
+        string $caption,
+        ?string $preview = null,
+        ?array $replyMarkup = null,
+    ): array {
+        if (! $connection->is_active || empty($connection->chat_id)) {
+            return [
+                'ok' => false,
+                'error' => 'Telegram connection is not verified or active.',
+            ];
+        }
+
+        if (! $connection->notifications_enabled) {
+            return [
+                'ok' => false,
+                'error' => 'Telegram notifications are currently paused for this business.',
+            ];
+        }
+
+        $botToken = $connection->resolveEffectiveBotToken();
+        if (empty($botToken)) {
+            $error = 'Telegram bot token is missing for the selected connection mode.';
+            $this->recordLog($connection, $eventType, 'failed', $preview ?? $caption, $error);
+
+            return ['ok' => false, 'error' => $error];
+        }
+
+        $result = $photoBytes !== ''
+            ? $this->sendPhoto($botToken, (string) $connection->chat_id, $photoBytes, $filename, $caption, 'HTML', $replyMarkup)
+            : ['ok' => false, 'message_id' => null, 'error' => 'Empty proof image payload.'];
+
+        if (! $result['ok']) {
+            // Fall back to text alert so the owner never misses a payment proof notification.
+            $result = $this->sendMessage($botToken, (string) $connection->chat_id, $caption);
+        }
+
+        if ($result['ok']) {
+            $connection->forceFill([
+                'last_notification_at' => now(),
+                'last_error' => null,
+            ])->save();
+
+            $this->recordLog($connection, $eventType, 'sent', $preview ?? $caption, null);
+
+            return ['ok' => true, 'error' => null];
+        }
+
+        $safeError = $this->sanitizeError((string) ($result['error'] ?? 'Delivery failed.'), $botToken);
+        $connection->forceFill([
+            'last_error' => Str::limit($safeError, 490),
+        ])->save();
+
+        $this->recordLog($connection, $eventType, 'failed', $preview ?? $caption, $safeError);
+
+        return ['ok' => false, 'error' => $safeError];
+    }
+
+    /**
      * Record a sanitized notification delivery entry without exposing tokens or secrets.
      */
     public function recordLog(
@@ -358,11 +492,14 @@ class TelegramBotService
             && empty(ini_get('openssl.cafile'));
 
         if (
-            $verifySsl === false
-            || $verifySsl === 'false'
-            || $verifySsl === 0
-            || $verifySsl === '0'
-            || $missingLocalWindowsCa
+            ! app()->isProduction()
+            && (
+                $verifySsl === false
+                || $verifySsl === 'false'
+                || $verifySsl === 0
+                || $verifySsl === '0'
+                || $missingLocalWindowsCa
+            )
         ) {
             $client = $client->withoutVerifying();
         }
@@ -375,6 +512,10 @@ class TelegramBotService
      */
     private function endpoint(string $botToken, string $method): string
     {
+        if (preg_match('/^\d{3,15}:[A-Za-z0-9_-]{8,140}$/', $botToken) !== 1 || preg_match('/^[A-Za-z0-9_]+$/', $method) !== 1) {
+            throw new \InvalidArgumentException('Malformed Telegram Bot API token or method.');
+        }
+
         $base = rtrim((string) config('services.telegram.api_base_url', 'https://api.telegram.org'), '/');
 
         return "{$base}/bot{$botToken}/{$method}";

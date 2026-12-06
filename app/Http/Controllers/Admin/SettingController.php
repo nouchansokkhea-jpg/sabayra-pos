@@ -19,6 +19,11 @@ class SettingController extends Controller
      */
     public function index(AIManager $aiManager): View
     {
+        $rawDbHost = (string) config('database.connections.pgsql.host', '');
+        $maskedDbHost = $rawDbHost !== '' && ! in_array($rawDbHost, ['127.0.0.1', 'localhost'], true)
+            ? \Illuminate\Support\Str::mask($rawDbHost, '*', 3, max(0, strlen($rawDbHost) - 9))
+            : ($rawDbHost !== '' ? $rawDbHost : 'Pooler');
+
         $platform = [
             'name' => config('menuhub.name'),
             'tagline' => config('menuhub.tagline'),
@@ -27,7 +32,7 @@ class SettingController extends Controller
             'php_version' => PHP_VERSION,
             'laravel_version' => app()->version(),
             'database_driver' => config('database.default'),
-            'database_host' => config('database.connections.pgsql.host'),
+            'database_host' => $maskedDbHost,
         ];
 
         $gatewaySettings = [
@@ -84,9 +89,19 @@ class SettingController extends Controller
         );
 
         if (filled($validated['bakong_api_base_url'] ?? null)) {
+            $candidateUrl = rtrim(trim((string) $validated['bakong_api_base_url']), '/');
+            $parsedHost = strtolower((string) parse_url($candidateUrl, PHP_URL_HOST));
+            $allowedHosts = array_map('strtolower', (array) config('security.allowed_bakong_hosts', []));
+
+            if ($parsedHost === '' || ! in_array($parsedHost, $allowedHosts, true)) {
+                return back()
+                    ->withErrors(['bakong_api_base_url' => 'Bakong Open API URL must point to an official allowlisted NBC host.'])
+                    ->withInput();
+            }
+
             PlatformSetting::setValue(
                 'payments.bakong_api_base_url',
-                rtrim(trim((string) $validated['bakong_api_base_url']), '/'),
+                $candidateUrl,
                 false,
                 'Official NBC Bakong Open API base URL.',
                 $adminId
@@ -137,7 +152,7 @@ class SettingController extends Controller
             'ai_default_model' => ['required', 'string', 'max:80'],
             'ai_temperature' => ['required', 'numeric', 'min:0', 'max:1.5'],
             'ai_max_output_tokens' => ['required', 'integer', 'min:128', 'max:8192'],
-            'ai_timeout_seconds' => ['required', 'integer', 'min:5', 'max:120'],
+            'ai_timeout_seconds' => ['required', 'integer', 'min:5', 'max:45'],
             'ai_retry_attempts' => ['required', 'integer', 'min:0', 'max:3'],
             'ai_default_monthly_credits' => ['required', 'integer', 'min:0', 'max:100000'],
             'ai_allow_business_override' => ['nullable', 'boolean'],

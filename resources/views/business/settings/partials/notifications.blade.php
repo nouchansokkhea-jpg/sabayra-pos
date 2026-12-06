@@ -158,8 +158,9 @@
                     </form>
                 </div>
 
-                <form method="POST" action="{{ route('business.settings.telegram.disconnect') }}"
-                      onsubmit="return confirm(@js("Disconnect Telegram notifications and purge stored bot credentials for {$business->name}?"))">
+                <form method="POST"
+                      action="{{ route('business.settings.telegram.disconnect') }}"
+                      onsubmit="return confirm(@js('Disconnect Telegram notifications and purge stored bot credentials for this workspace?'))">
                     @csrf
                     <button type="submit"
                             class="px-4 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-800/50 transition">
@@ -257,9 +258,7 @@
                     Use your own BotFather token and private group/channel Chat ID. Bot tokens are encrypted at rest and verified before saving.
                 </p>
             </div>
-            <svg class="w-5 h-5 text-slate-400 transition-transform" :class="advancedOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
+            <x-icon name="chevron-down" size="md" class="text-slate-400 transition-transform" ::class="advancedOpen ? 'rotate-180' : ''" />
         </button>
 
         <div x-show="advancedOpen" style="display: none;" class="pt-5 mt-5 border-t border-gray-100 dark:border-gray-700">

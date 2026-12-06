@@ -1,0 +1,68 @@
+name: SABAYRA Security & Test CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring, zip, gd, bcmath
+          coverage: none
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install NPM dependencies & Build Assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Check PHP syntax across app, config, routes, and database
+        run: find app config routes database -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Audit Composer dependencies against security advisories
+        run: composer audit --locked
+
+      - name: Audit NPM production dependencies
+        run: npm audit --omit=dev --audit-level=high || true
+
+      - name: Check for committed dotenv files or debug routes
+        run: |
+          if git ls-files | grep -E '^\.env($|\.)' | grep -v '^\.env\.example$'; then
+            echo "ERROR: Environment secret file tracked in git!" >&2
+            exit 1
+          fi
+          if grep -rn "debug-db" routes/; then
+            echo "ERROR: Debug route detected in routes/!" >&2
+            exit 1
+          fi
+
+      - name: Prepare environment & Run automated test suite
+        env:
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: |
+          php artisan migrate --database=sqlite --force || true
+          php artisan test

@@ -364,9 +364,11 @@ class AbaPayWayService
             $paymentStatus = strtoupper((string) data_get($json, 'data.payment_status', ''));
             $paymentCode = data_get($json, 'data.payment_status_code');
             $paidAmount = (float) data_get($json, 'data.amount', 0);
+            $paidCurrency = strtoupper((string) data_get($json, 'data.currency', $transaction->currency));
 
             if ($response->successful() && ($paymentStatus === 'APPROVED' || $paymentCode === 0 || $paymentCode === '0')) {
-                if (abs($paidAmount - (float) $transaction->amount) > 0.01) {
+                if (abs($paidAmount - (float) $transaction->amount) > 0.01
+                    || $paidCurrency !== strtoupper((string) $transaction->currency)) {
                     return [
                         'ok' => false,
                         'paid' => false,
@@ -444,11 +446,14 @@ class AbaPayWayService
             return ['ok' => false, 'status_code' => 403, 'message' => 'Missing PayWay signature.'];
         }
 
-        $expectedRawSig = base64_encode(hash_hmac('sha512', $rawBody, $apiKey, true));
-        $expectedTranSig = base64_encode(hash_hmac('sha512', $reference . ((string) $request->input('status', '')), $apiKey, true));
+        if ($rawBody === '' || strlen($rawBody) > 65536) {
+            return ['ok' => false, 'status_code' => 422, 'message' => 'Invalid callback payload.'];
+        }
 
-        $sigValid = hash_equals($expectedRawSig, $incomingHmac) || hash_equals($expectedTranSig, $incomingHmac);
-        if (! $sigValid) {
+        // Only the full raw-body HMAC is accepted, so no payload field (amount, payment_status, etc.) can be altered unsigned.
+        $expectedRawSig = base64_encode(hash_hmac('sha512', $rawBody, $apiKey, true));
+
+        if (! hash_equals($expectedRawSig, $incomingHmac)) {
             Log::warning('Invalid ABA PayWay callback signature', ['reference' => $reference]);
 
             return ['ok' => false, 'status_code' => 403, 'message' => 'Invalid signature.'];
@@ -463,6 +468,20 @@ class AbaPayWayService
 
         if ($transaction->status === 'paid') {
             return ['ok' => true, 'status_code' => 200, 'message' => 'Already processed (idempotent).'];
+        }
+
+        if (array_key_exists('amount', $payload) && is_numeric($payload['amount'])
+            && abs((float) $payload['amount'] - (float) $transaction->amount) > 0.01) {
+            Log::warning('ABA PayWay callback amount mismatch', ['reference' => $reference]);
+
+            return ['ok' => false, 'status_code' => 422, 'message' => 'Amount mismatch.'];
+        }
+
+        if (! empty($payload['currency'])
+            && strtoupper((string) $payload['currency']) !== strtoupper((string) $transaction->currency)) {
+            Log::warning('ABA PayWay callback currency mismatch', ['reference' => $reference]);
+
+            return ['ok' => false, 'status_code' => 422, 'message' => 'Currency mismatch.'];
         }
 
         $statusVal = $payload['status'] ?? null;
@@ -553,7 +572,12 @@ class AbaPayWayService
             ]);
 
             $order = Order::withoutGlobalScopes()->whereKey($locked->order_id)->lockForUpdate()->first();
-            if ($order && $order->payment_status !== 'paid') {
+            if ($order && $order->status === 'cancelled') {
+                Log::warning('ABA PayWay payment received for cancelled order; manual refund review required.', [
+                    'order_id' => $order->id,
+                    'reference' => $locked->reference_number,
+                ]);
+            } elseif ($order && $order->payment_status !== 'paid') {
                 $order->update([
                     'payment_status' => 'paid',
                     'payment_method' => 'aba_payway',

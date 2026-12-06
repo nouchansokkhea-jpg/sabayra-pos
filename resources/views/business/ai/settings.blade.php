@@ -121,7 +121,7 @@
 
             <div class="flex items-center justify-end pt-3 border-t border-slate-100 dark:border-gray-700/60">
                 <button type="submit"
-                        class="rounded-xl bg-[#0F1E3A] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#192F59] transition cursor-pointer">
+                        class="rounded-xl bg-navy-950 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 transition cursor-pointer">
                     Save Business AI Settings
                 </button>
             </div>

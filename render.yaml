@@ -61,13 +61,27 @@ services:
           name: sabayra-db
           property: password
       - key: DB_SSLMODE
-        value: "prefer"
+        value: "require"
+      - key: LOG_CHANNEL
+        value: "stderr"
+      - key: LOG_LEVEL
+        value: "info"
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: SECURITY_REQUIRE_SUPER_ADMIN_MFA
+        value: "true"
       - key: DEFAULT_CURRENCY
         value: "USD"
       - key: DEFAULT_EXCHANGE_RATE_KHR
         value: "4100"
       - key: SUPABASE_URL
-        value: "https://zdqqrqtujqwvlmbasuqo.supabase.co"
+        sync: false
+      - key: SUPABASE_VERIFY_SSL
+        value: "true"
       - key: SUPABASE_STORAGE_BUCKET
         value: "menuhub-assets"
       - key: TELEGRAM_BOT_TOKEN

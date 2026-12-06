@@ -52,13 +52,14 @@ class TwoFactorChallengeController extends Controller
 
         /** @var User $user */
         $user = $pending['user'];
-        $throttleKey = '2fa_challenge:' . $user->id . '|' . $request->ip();
+        $throttleKey = '2fa_challenge:' . $user->id;
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            $request->session()->forget('auth.two_factor_pending');
 
             throw ValidationException::withMessages([
-                'code' => "Too many verification attempts. Please try again in {$seconds} seconds.",
+                'code' => "Too many verification attempts. Please sign in again after {$seconds} seconds.",
             ]);
         }
 
@@ -78,7 +79,7 @@ class TwoFactorChallengeController extends Controller
         $verification = $this->twoFactorService->verifyChallenge($user, $submittedCode);
 
         if (! $verification['ok']) {
-            RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, 300);
 
             throw ValidationException::withMessages([
                 'code' => 'The provided two-factor authentication or recovery code is invalid.',
@@ -88,7 +89,8 @@ class TwoFactorChallengeController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->forget('auth.two_factor_pending');
 
-        Auth::login($user, (bool) $pending['remember']);
+        $remember = ! $user->isSuperAdmin() && (bool) $pending['remember'];
+        Auth::login($user, $remember);
         $request->session()->regenerate();
 
         $user->forceFill([
@@ -129,7 +131,7 @@ class TwoFactorChallengeController extends Controller
 
         $user = User::find($payload['user_id']);
 
-        if (! $user || ! $user->hasEnabledTwoFactorAuthentication()) {
+        if (! $user || ($user->status !== null && $user->status !== 'active') || ! $user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->forget('auth.two_factor_pending');
 
             return null;

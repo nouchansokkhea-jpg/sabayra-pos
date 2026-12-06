@@ -22,52 +22,33 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Handle an incoming password reset link request.
+     * Handle an incoming password reset link request without leaking account existence or reset tokens.
      *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
-        try {
-            $request->validate([
-                'email' => ['required', 'email'],
-            ]);
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
 
-            $email = $request->input('email');
-            $user = User::where('email', $email)->first();
+        $email = mb_strtolower(trim((string) $validated['email']));
+        $user = User::where('email', $email)->where('status', 'active')->first();
 
-            if (!$user) {
-                return back()->withInput($request->only('email'))
-                    ->withErrors(['email' => 'We could not find an account with that email address.']);
-            }
-
-            // 1. Try standard Password broker reset link dispatch
+        if ($user) {
             try {
-                $status = Password::sendResetLink(
-                    $request->only('email')
-                );
-
-                if ($status === Password::RESET_LINK_SENT) {
-                    return back()->with('status', __($status));
-                }
-
-                return back()->withInput($request->only('email'))
-                    ->withErrors(['email' => __($status)]);
+                Password::sendResetLink(['email' => $user->email]);
             } catch (\Throwable $mailException) {
-                // If mail sending / SMTP fails on hosting, provide direct self-service reset link
-                Log::warning('Password reset email dispatch fallback: ' . $mailException->getMessage());
-
-                $token = Password::createToken($user);
-                $directResetUrl = route('password.reset', ['token' => $token, 'email' => $email]);
-
-                return back()
-                    ->with('status', 'A password recovery link has been prepared for your account.')
-                    ->with('direct_reset_url', $directResetUrl);
+                Log::error('Password reset email dispatch failed', [
+                    'user_id' => $user->id,
+                    'exception' => $mailException::class,
+                ]);
             }
-        } catch (\Throwable $e) {
-            Log::error('Password reset store error: ' . $e->getMessage());
-            return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'Unable to process reset request: ' . $e->getMessage()]);
         }
+
+        return back()->with(
+            'status',
+            'If an active account exists for that email address, a password reset link has been sent.'
+        );
     }
 }

@@ -1,61 +1,93 @@
 <x-business-layout title="Bulk Product Import" heading="Bulk Product Import">
-<div class="space-y-6">
-
-    @if (session('status'))
-        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-            {{ session('status') }}
-        </div>
-    @endif
-
-    <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Import Products via CSV Spreadsheet</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Easily upload hundreds of products, barcoded retail items, or supermarket groceries in one single file.
-        </p>
-    </div>
+<div class="max-w-3xl space-y-6">
+    <x-page-header
+        title="Bulk Product Import"
+        description="Upload hundreds of menu items, barcoded retail SKUs, or groceries at once using a CSV spreadsheet."
+    >
+        <x-slot:actions>
+            <a href="{{ route('business.products.index') }}" class="sb-btn-secondary">
+                <x-icon name="arrow-left" size="sm" />
+                <span>Back to Products</span>
+            </a>
+        </x-slot:actions>
+    </x-page-header>
 
     <!-- Step 1: Download Template -->
-    <div class="p-5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Step 1: Download Official CSV Template</h4>
-            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Contains properly formatted column headers for bilingual names, categories, prices, SKUs, and barcodes.</p>
+    <x-card title="Step 1: Download Official CSV Template" subtitle="Contains formatted headers for bilingual names, categories, prices, SKUs, and barcodes.">
+        <x-slot:headerActions>
+            <a href="{{ route('business.products.import.template') }}" class="sb-btn-secondary">
+                <x-icon name="download" size="sm" />
+                <span>Download CSV Template</span>
+            </a>
+        </x-slot:headerActions>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60">
+                <p class="font-semibold text-slate-900 dark:text-white mb-0.5">Bilingual Support</p>
+                <p>Keep UTF-8 encoding so Khmer names display properly.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60">
+                <p class="font-semibold text-slate-900 dark:text-white mb-0.5">Auto-Match Categories</p>
+                <p>Categories matching existing names are linked automatically.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/60">
+                <p class="font-semibold text-slate-900 dark:text-white mb-0.5">Barcode Ready</p>
+                <p>Include EAN/UPC columns for instant POS scanner lookup.</p>
+            </div>
         </div>
-        <a href="{{ route('business.products.import.template') }}" class="inline-flex items-center px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold border border-slate-700 transition">
-            <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-            Download CSV Template
-        </a>
-    </div>
+    </x-card>
 
     <!-- Step 2: Upload CSV -->
-    <div class="p-6 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 rounded-2xl shadow-xs">
-        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Step 2: Upload Your Filled CSV File</h4>
-
-        <form method="POST" action="{{ route('business.products.import.store') }}" enctype="multipart/form-data">
+    <x-card title="Step 2: Upload Your Filled CSV File" subtitle="Maximum file size 5 MB (.csv)">
+        <form method="POST" action="{{ route('business.products.import.store') }}" enctype="multipart/form-data"
+              x-data="{
+                  fileName: '',
+                  fileSize: '',
+                  dragging: false,
+                  handleFiles(files) {
+                      if (!files || !files.length) return;
+                      const f = files[0];
+                      this.fileName = f.name;
+                      this.fileSize = (f.size / 1024).toFixed(1) + ' KB';
+                  }
+              }">
             @csrf
 
-            <div class="p-8 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl text-center">
-                <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <div class="mt-4 flex justify-center text-xs text-slate-600 dark:text-slate-300">
-                    <label for="csv_file" class="relative cursor-pointer rounded-md font-bold text-orange-500 hover:text-orange-400 focus-within:outline-hidden">
-                        <span>Upload a CSV file</span>
-                        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv" class="sr-only" required>
-                    </label>
-                    <p class="pl-1">or drag and drop</p>
+            <div @dragover.prevent="dragging = true"
+                 @dragleave.prevent="dragging = false"
+                 @drop.prevent="dragging = false; if ($event.dataTransfer.files.length) { $refs.csvInput.files = $event.dataTransfer.files; handleFiles($event.dataTransfer.files); }"
+                 :class="dragging ? 'border-brand-500 bg-brand-50/70 dark:bg-brand-500/10' : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/40'"
+                 class="p-8 border-2 border-dashed rounded-2xl text-center transition-colors">
+                <div class="w-12 h-12 rounded-2xl bg-brand-500/10 text-brand-500 flex items-center justify-center mx-auto mb-3">
+                    <x-icon name="file-spreadsheet" size="lg" />
                 </div>
-                <p class="text-[11px] text-slate-400 mt-1">Up to 5MB (thousands of catalog rows supported)</p>
+
+                <div class="flex flex-wrap items-center justify-center gap-1 text-sm text-slate-600 dark:text-slate-300">
+                    <label for="csv_file" class="relative cursor-pointer rounded-md font-semibold text-brand-600 hover:text-brand-500 focus-within:outline-none">
+                        <span>Choose a CSV file</span>
+                        <input id="csv_file" x-ref="csvInput" name="csv_file" type="file" accept=".csv,text/csv" class="sr-only" required
+                               @change="handleFiles($event.target.files)">
+                    </label>
+                    <span>or drag and drop it here</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Up to 5 MB &middot; thousands of catalog rows supported</p>
+
+                <template x-if="fileName">
+                    <div class="mt-4 inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700/60 text-xs font-semibold text-slate-800 dark:text-white shadow-2xs">
+                        <x-icon name="check-circle-2" size="sm" class="text-emerald-500 shrink-0" />
+                        <span x-text="fileName"></span>
+                        <span class="text-slate-400 font-mono" x-text="'(' + fileSize + ')'"></span>
+                    </div>
+                </template>
             </div>
+            <x-input-error :messages="$errors->get('csv_file')" />
 
             <div class="mt-6 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
-                    Validate & Start Bulk Import
+                <button type="submit" class="sb-btn-primary">
+                    <x-icon name="upload" size="sm" />
+                    <span>Validate &amp; Start Bulk Import</span>
                 </button>
             </div>
         </form>
-    </div>
-
+    </x-card>
 </div>
 </x-business-layout>

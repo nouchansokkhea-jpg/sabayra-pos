@@ -34,10 +34,10 @@
         @endif
 
         <!-- Top Status Card -->
-        <div class="text-center space-y-2">
-            <div class="w-14 h-14 mx-auto rounded-full {{ $order->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' : 'bg-[#0F1E3A] text-amber-400' }} flex items-center justify-center font-black text-2xl shadow-xs">
-                {{ $order->payment_status === 'paid' ? '✓' : '★' }}
-            </div>
+    <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-full {{ $order->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' : 'bg-navy-950 text-amber-400' }} flex items-center justify-center shadow-xs">
+            <x-icon :name="$order->payment_status === 'paid' ? 'check' : 'star'" size="lg" />
+        </div>
             <h1 class="text-xl font-black text-gray-900 dark:text-white">Order {{ $order->order_number }}</h1>
             <p class="text-xs text-gray-700 dark:text-gray-200 font-medium">
                 Customer: <span class="font-bold text-gray-900 dark:text-white">{{ $order->customer_name }}</span>
@@ -89,7 +89,7 @@
             <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/50 text-xs space-y-1 text-emerald-900 dark:text-emerald-200">
                 <p class="font-bold">Payment Confirmed</p>
                 <p>Method: <strong>{{ $order->paymentMethodLabel() }}</strong></p>
-                @if($order->payment_reference)
+                @if($order->payment_reference && $proofToken)
                     <p>Reference: <span class="font-mono">{{ $order->payment_reference }}</span></p>
                 @endif
                 @if($order->paid_at)
@@ -173,20 +173,31 @@
                 @endif
             </div>
         @elseif($order->payment_method === 'bank_transfer')
-            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 dark:bg-gray-800/70 dark:border-gray-700 space-y-3 text-xs">
-                <h3 class="font-black text-sm text-[#0F1E3A] dark:text-white">Bank Transfer Details</h3>
-                <div class="grid grid-cols-1 gap-1.5 bg-white dark:bg-gray-900 p-3.5 rounded-xl border border-slate-200 dark:border-gray-700">
-                    <div class="flex justify-between">
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 dark:bg-gray-800/70 dark:border-gray-700 space-y-3 text-xs"
+                 x-data="{ copiedAcc: false }">
+                <h3 class="font-black text-sm text-navy-950 dark:text-white">Bank Transfer Details</h3>
+                <div class="grid grid-cols-1 gap-2 bg-white dark:bg-gray-900 p-3.5 rounded-xl border border-slate-200 dark:border-gray-700">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500">Bank:</span>
                         <span class="font-bold text-slate-900 dark:text-white">{{ $paymentConfig->bank_name }}</span>
                     </div>
-                    <div class="flex justify-between">
+                    <div class="flex justify-between gap-2">
                         <span class="text-slate-500">Account Holder:</span>
                         <span class="font-bold text-slate-900 dark:text-white">{{ $paymentConfig->bank_account_holder }}</span>
                     </div>
-                    <div class="flex justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span class="text-slate-500">Account Number:</span>
-                        <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $paymentConfig->bank_account_number }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-slate-900 dark:text-white select-all">{{ $paymentConfig->bank_account_number }}</span>
+                            @if($paymentConfig->bank_account_number)
+                                <button type="button"
+                                        @click="navigator.clipboard?.writeText(@js((string) $paymentConfig->bank_account_number)); copiedAcc = true; setTimeout(() => copiedAcc = false, 2000)"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 dark:bg-slate-800 dark:text-slate-200 text-[10px] font-bold transition">
+                                    <x-icon name="copy" size="xs" />
+                                    <span x-text="copiedAcc ? 'Copied' : 'Copy'"></span>
+                                </button>
+                            @endif
+                        </div>
                     </div>
                     @if($paymentConfig->bank_instructions)
                         <p class="text-[11px] text-slate-600 dark:text-slate-300 pt-1.5 border-t border-slate-100 dark:border-gray-800">
@@ -250,7 +261,7 @@
             </form>
         @endif
 
-        @if($order->proofs->isNotEmpty())
+        @if($proofToken && $order->proofs->isNotEmpty())
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-gray-700 space-y-2 text-xs">
                 <h4 class="font-bold text-slate-900 dark:text-white">Submitted Payment Proofs</h4>
                 @foreach($order->proofs as $proof)
